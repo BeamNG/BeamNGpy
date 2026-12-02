@@ -29,7 +29,6 @@ REPLY = {
         "nodeActive": True,
         "stopping": False,
         "nodeName": "bng1",
-        "nodeNamespace": "/bng1",
     },
     "problems": [],
     "vehicles": [],
@@ -48,6 +47,7 @@ VEHICLE_REQUESTS = {
     "Ros2SetSensorFields",
     "Ros2SetUpdateRate",
     "Ros2SetPublishMode",
+    "Ros2SetNodeName",
     "Ros2ApplyConfig",
     "Ros2GetConfig",
     "Ros2GetLiveConfig",
@@ -110,6 +110,30 @@ class Ros2ApiTest(unittest.TestCase):
         self.assertFalse(self.api.is_stopping("ego"))
         self.assertEqual(self.api.get_node_name("ego"), "bng1")
 
+    def test_set_node_name_sends_valid_name(self):
+        self.api.set_node_name("ego", "ego_vehicle")
+        message = _messages(self.fake)[-1]
+        self.assertEqual(message["type"], "Ros2SetNodeName")
+        self.assertEqual(message["vid"], "ego")
+        self.assertEqual(message["name"], "ego_vehicle")
+
+    def test_set_node_name_allows_reset(self):
+        self.api.set_node_name("ego", None)
+        message = _messages(self.fake)[-1]
+        self.assertEqual(message["type"], "Ros2SetNodeName")
+        self.assertIsNone(message["name"])
+
+    def test_node_name_rejects_invalid_values(self):
+        for value in ("", "1ego", "ego-vehicle", "/ego", "fleet/ego"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    self.api.set_node_name("ego", value)
+
+        with self.assertRaises(ValueError):
+            self.api.apply_config("ego", {"nodeName": "ego-vehicle", "sensors": []})
+        with self.assertRaises(ValueError):
+            self.api.start_with_config("ego", {"nodeName": "1ego", "sensors": []})
+
     def test_socket_messages_match_lua_routes(self):
         api = self.api
         api.load_bridge(None)
@@ -128,6 +152,7 @@ class Ros2ApiTest(unittest.TestCase):
         api.set_sensor_fields("ego", "Electrics_1", None)
         api.set_update_rate("ego", "Electrics_1", 5)
         api.set_publish_mode("ego", "Electrics_1", "fixed")
+        api.set_node_name("ego", "ego_vehicle")
         api.list_sensor_types()
         api.get_sensor_schema("Electrics")
         api.apply_config("ego", {"sensors": []})

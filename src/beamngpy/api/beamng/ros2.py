@@ -1,10 +1,26 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .base import Api
 from beamngpy.types import StrDict
 from beamngpy.vehicle import Vehicle
+
+_ROS2_NODE_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _validate_node_name(name: str) -> None:
+    if not isinstance(name, str) or not _ROS2_NODE_NAME_RE.fullmatch(name):
+        raise ValueError(
+            "ROS 2 vehicle namespace must start with a letter or underscore and contain only letters, digits and underscores."
+        )
+
+
+def _validate_config_node_name(config: StrDict) -> None:
+    node_name = config.get("nodeName")
+    if node_name not in (None, ""):
+        _validate_node_name(node_name)
 
 
 class Ros2Api(Api):
@@ -85,6 +101,7 @@ class Ros2Api(Api):
             vehicle: Vehicle object or vehicle id/name.
             config: ROS 2 launch config table.
         """
+        _validate_config_node_name(config)
         self._vehicle_ack("Ros2StartWithConfig", vehicle, config=config)
 
     def stop(self, vehicle: Vehicle | str) -> None:
@@ -283,6 +300,7 @@ class Ros2Api(Api):
             vehicle: Vehicle object or vehicle id/name.
             config: ROS 2 launch config table.
         """
+        _validate_config_node_name(config)
         self._vehicle_ack("Ros2ApplyConfig", vehicle, config=config)
 
     def get_config(self, vehicle: Vehicle | str) -> StrDict:
@@ -377,9 +395,22 @@ class Ros2Api(Api):
         """
         return self.get_status(vehicle)["nodeName"]
 
+    def set_node_name(self, vehicle: Vehicle | str, name: str | None) -> None:
+        """
+        Set the ROS 2 node name used as this vehicle's namespace.
+
+        Args:
+            vehicle: Vehicle object or vehicle id/name.
+            name: Single ROS 2 name segment, or ``None`` to use the default
+                ``bng<vehicleId>`` name.
+        """
+        if name is not None:
+            _validate_node_name(name)
+        self._vehicle_ack("Ros2SetNodeName", vehicle, name=name)
+
     def get_topic_name(self, vehicle: Vehicle | str, sensor_id: str) -> str:
         """
         Get a ROS 2 topic name for a vehicle sensor id.
         """
         status = self.get_status(vehicle)
-        return f"{status['nodeNamespace']}/{sensor_id}"
+        return f"/{status['nodeName']}/{sensor_id}"
