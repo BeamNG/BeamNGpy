@@ -21,7 +21,8 @@ class PlatoonApi(Api):
             follower: First follower vehicle.
 
         Returns:
-            The platoon id assigned by the simulator.
+            The platoon id assigned by the simulator. Platoon ids start at 1
+            and increment with each new platoon.
         """
         leaderID = leader.vid if isinstance(leader, Vehicle) else leader
         followerID = follower.vid if isinstance(follower, Vehicle) else follower

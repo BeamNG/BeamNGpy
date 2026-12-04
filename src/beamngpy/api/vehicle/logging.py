@@ -15,15 +15,18 @@ class LoggingApi(VehicleApi):
 
     The **output** CSV (timestamp + columns) is not the same as an editor **config** CSV.
 
-    **Logging data from sensors is currently not supported through BeamNGpy. Use logging from the
-    Vehicle Signal Logger window in the World Editor instead.**
+    Sensor signals (IMU, GPS, roads sensor, ideal RADAR) can be logged as well, as long as those
+    sensors exist on the vehicle. Address a specific sensor instance by its **group name**: it is read
+    from a World Editor config CSV automatically, or given per entry as
+    ``{"name": "imuPositionX", "groupName": "IMU 2"}``. A name-only entry can only name the sensor
+    family, so it resolves to the first sensor of that family and cannot tell two IMUs apart.
     """
 
     def start(
         self,
         output_file: str | None = None,
         *,
-        signals: list[str] | None = None,
+        signals: list[str | StrDict] | None = None,
         config_path: str | Path | None = None,
         steps: int | None = None,
     ) -> None:
@@ -40,7 +43,8 @@ class LoggingApi(VehicleApi):
 
         Args:
             output_file: The path to the output CSV file. Defaults to "vsl_signals_log.csv".
-            signals: The names of the signals to log (list of strings). Defaults to vehicle positions only.
+            signals: The signals to log: names, or ``{"name": ..., "groupName": ...}`` dicts to address
+                     one sensor instance (``groupName="GPS 2"``). Defaults to vehicle positions only.
             config_path: The path to the VSL configuration CSV file. If provided, uses signals, frequency steps,
                          and output path from the config file unless overridden by explicit kwargs.
             steps: The steps N to log at (logs every N-th physics step, int >= 1). Defaults to 1.
@@ -133,11 +137,38 @@ def _parse_vsl_config_csv(path: str | Path) -> StrDict:
     return data
 
 
+def _split_signal_groups(signals: list[str | StrDict]) -> tuple[list[str], list[str]]:
+    """Splits a signal list into names and a parallel list of group names ("" = not given).
+
+    Entries are either plain signal names or ``{"name": ..., "groupName": ...}`` dicts. The group name
+    identifies a sensor instance ("IMU 2"), which a name alone cannot express; several instances of one
+    family repeat the same signal names, so the groups have to travel as a positional list.
+    ``signalGroups`` is only sent when at least one group is known: simulators that predate it ignore
+    the field and log exactly what the names alone used to produce.
+    """
+    names: list[str] = []
+    groups: list[str] = []
+    for index, signal in enumerate(signals):
+        if isinstance(signal, dict):
+            name, group = signal.get("name"), signal.get("groupName")
+        else:
+            name, group = signal, None
+        if not isinstance(name, str) or name == "":
+            raise BNGError(
+                f"signals[{index}] must be a non-empty name or a dict with a non-empty 'name'"
+            )
+        if group is not None and not isinstance(group, str):
+            raise BNGError(f"signals[{index}]['groupName'] must be a string")
+        names.append(name)
+        groups.append(group or "")
+    return names, groups
+
+
 def _resolve_vsl_start(
     *,
     config_path: str | Path | None = None,
     output_file: str | None = None,
-    signals: list[str] | None = None,
+    signals: list[str | StrDict] | None = None,
     steps: int | None = None,
 ) -> StrDict:
     """Resolve VSL starting arguments using defaults, config or explicit kwargs (in this order)."""
@@ -149,9 +180,10 @@ def _resolve_vsl_start(
     )
 
     # Override with values from config file
+    selected: list[str | StrDict] | None = None
     if config_path is not None:
         config_data = _parse_vsl_config_csv(config_path)
-        config_data["signals"] = [signal["name"] for signal in config_data["signals"]]
+        selected = config_data.pop("signals")
         data.update(config_data)
 
     # Override with explicit kwargs
@@ -166,8 +198,11 @@ def _resolve_vsl_start(
     if signals is not None:
         if not isinstance(signals, list) or len(signals) == 0:
             raise BNGError("signals must be a non-empty list")
-        if any(not isinstance(name, str) or name == "" for name in signals):
-            raise BNGError("signals must be a list of non-empty strings")
-        data["signals"] = signals
+        selected = signals
+    if selected is not None:
+        names, groups = _split_signal_groups(selected)
+        data["signals"] = names
+        if any(groups):
+            data["signalGroups"] = groups
 
     return data

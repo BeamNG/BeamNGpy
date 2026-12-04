@@ -1,0 +1,570 @@
+type,groupName,name,description,dataType
+signal,Kinematics,vehiclePositionX,vehiclePositionX - Lateral - (world Coord.) - meters,number
+signal,Kinematics,vehiclePositionY,vehiclePositionY - Longitudinal - (world Coord.) - meters,number
+signal,Kinematics,vehiclePositionZ,vehiclePositionZ - Vertical - (world Coord.) - meters,number
+signal,Kinematics,vehicleVelocityX,vehicleVelocityX - Lateral - (world Coord.) - m/s,number
+signal,Kinematics,vehicleVelocityY,vehicleVelocityY - Longitudinal - (world Coord.) - m/s,number
+signal,Kinematics,vehicleVelocityZ,vehicleVelocityZ - Vertical - (world Coord.) - m/s,number
+signal,Kinematics,vehicleAccelerationX,vehicleAccelerationX - Lateral - (vehicle Coord.) - ms^-2,number
+signal,Kinematics,vehicleAccelerationY,vehicleAccelerationY - Longitudinal - (vehicle Coord.) - ms^-2,number
+signal,Kinematics,vehicleAccelerationZ,vehicleAccelerationZ - Vertical - (vehicle Coord.) - ms^-2,number
+signal,Kinematics,vehicleRoll,vehicleRoll - rad,number
+signal,Kinematics,vehiclePitch,vehiclePitch - rad,number
+signal,Kinematics,vehicleYaw,vehicleYaw - rad,number
+signal,Kinematics,vehicleRollRate,vehicleRollRate - rad/s,number
+signal,Kinematics,vehiclePitchRate,vehiclePitchRate - rad/s,number
+signal,Kinematics,vehicleYawRate,vehicleYawRate - rad/s,number
+signal,Kinematics,vehicleGroundSpeed,vehicleGroundSpeed - m/s,number
+signal,Kinematics,vehicleAltitude,vehicleAltitude - meters,number
+signal,Kinematics,vehicleForwardX,"vehicleForwardX - Lateral - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleForwardY,"vehicleForwardY - Longitudinal - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleForwardZ,"vehicleForwardZ - Vertical - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleUpX,"vehicleUpX - Lateral - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleUpY,"vehicleUpY - Longitudinal - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleUpZ,"vehicleUpZ - Vertical - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleRightX,"vehicleRightX - Lateral - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleRightY,"vehicleRightY - Longitudinal - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleRightZ,"vehicleRightZ - Vertical - (vehicle Coord., world components) - dimensionless",number
+signal,Kinematics,vehicleInitialLength,vehicleInitialLength - meters,number
+signal,Kinematics,vehicleInitialWidth,vehicleInitialWidth - meters,number
+signal,Kinematics,vehicleInitialHeight,vehicleInitialHeight - meters,number
+signal,Kinematics,vehicleCOGWithWheelsX,"vehicleCOGWithWheelsX - Lateral - (inc. wheels, world Coord.) - meters",number
+signal,Kinematics,vehicleCOGWithWheelsY,"vehicleCOGWithWheelsY - Longitudinal - (inc. wheels, world Coord.) - meters",number
+signal,Kinematics,vehicleCOGWithWheelsZ,"vehicleCOGWithWheelsZ - Vertical - (inc. wheels, world Coord.) - meters",number
+signal,Kinematics,vehicleCOGWithoutWheelsX,"vehicleCOGWithoutWheelsX - Lateral - (not inc. wheels, world Coord.) - meters",number
+signal,Kinematics,vehicleCOGWithoutWheelsY,"vehicleCOGWithoutWheelsY - Longitudinal - (not inc. wheels, world Coord.) - meters",number
+signal,Kinematics,vehicleCOGWithoutWheelsZ,"vehicleCOGWithoutWheelsZ - Vertical - (not inc. wheels, world Coord.) - meters",number
+signal,Kinematics,vehicleMidFrontBumperX,vehicleMidFrontBumperX - Lateral - (world Coord.) - meters,number
+signal,Kinematics,vehicleMidFrontBumperY,vehicleMidFrontBumperY - Longitudinal - (world Coord.) - meters,number
+signal,Kinematics,vehicleMidFrontBumperZ,vehicleMidFrontBumperZ - Vertical - (world Coord.) - meters,number
+signal,Kinematics,vehicleMidRearBumperX,vehicleMidRearBumperX - Lateral - (world Coord.) - meters,number
+signal,Kinematics,vehicleMidRearBumperY,vehicleMidRearBumperY - Longitudinal - (world Coord.) - meters,number
+signal,Kinematics,vehicleMidRearBumperZ,vehicleMidRearBumperZ - Vertical - (world Coord.) - meters,number
+signal,Kinematics,vehicleFrontAxleMidpointX,vehicleFrontAxleMidpointX - Lateral - (world Coord.) - meters,number
+signal,Kinematics,vehicleFrontAxleMidpointY,vehicleFrontAxleMidpointY - Longitudinal - (world Coord.) - meters,number
+signal,Kinematics,vehicleFrontAxleMidpointZ,vehicleFrontAxleMidpointZ - Vertical - (world Coord.) - meters,number
+signal,Kinematics,vehicleRearAxleMidpointX,vehicleRearAxleMidpointX - Lateral - (world Coord.) - meters,number
+signal,Kinematics,vehicleRearAxleMidpointY,vehicleRearAxleMidpointY - Longitudinal - (world Coord.) - meters,number
+signal,Kinematics,vehicleRearAxleMidpointZ,vehicleRearAxleMidpointZ - Vertical - (world Coord.) - meters,number
+signal,Driver,throttle,throttle,number
+signal,Driver,throttleInput,throttleInput,number
+signal,Driver,brake,brake,number
+signal,Driver,brakeInput,brakeInput,number
+signal,Driver,clutch,clutch,number
+signal,Driver,clutchInput,clutchInput,number
+signal,Driver,parkingBrake,parkingBrake,number
+signal,Driver,parkingBrakeInput,parkingBrakeInput,number
+signal,Driver,steeringWheelPosition,steeringWheelPosition - degrees,number
+signal,Driver,steeringWheelPositionInput,steeringWheelPositionInput,number
+signal,Driver,gearIndex,gearIndex,number
+signal,Wheels,wheelSpeedRR,wheelSpeedRR - m/s,number
+signal,Wheels,angularVelocityRR,angularVelocityRR - rad/s,number
+signal,Wheels,downforceRR,downforceRR - N,number
+signal,Wheels,wheelAngleRR,wheelAngleRR - rad,number
+signal,Wheels,wheelSpeedRL,wheelSpeedRL - m/s,number
+signal,Wheels,angularVelocityRL,angularVelocityRL - rad/s,number
+signal,Wheels,downforceRL,downforceRL - N,number
+signal,Wheels,wheelAngleRL,wheelAngleRL - rad,number
+signal,Wheels,wheelSpeedFL,wheelSpeedFL - m/s,number
+signal,Wheels,angularVelocityFL,angularVelocityFL - rad/s,number
+signal,Wheels,downforceFL,downforceFL - N,number
+signal,Wheels,wheelAngleFL,wheelAngleFL - rad,number
+signal,Wheels,wheelSpeedFR,wheelSpeedFR - m/s,number
+signal,Wheels,angularVelocityFR,angularVelocityFR - rad/s,number
+signal,Wheels,downforceFR,downforceFR - N,number
+signal,Wheels,wheelAngleFR,wheelAngleFR - rad,number
+signal,Electrics,lowhighbeam_filament,lowhighbeam_filament,number
+signal,Electrics,airflowspeed,airflowspeed,number
+signal,Electrics,sunvisor_L,sunvisor_L,number
+signal,Electrics,smoothShiftLogicAV,smoothShiftLogicAV,number
+signal,Electrics,lightsKnob,lightsKnob,number
+signal,Electrics,running,running,boolean
+signal,Electrics,brakelights,brakelights,number
+signal,Electrics,parking,parking,number
+signal,Electrics,reverse_wigwag_L,reverse_wigwag_L,number
+signal,Electrics,boostMax,boostMax,number
+signal,Electrics,esc,esc,number
+signal,Electrics,signal_L_filament,signal_L_filament,number
+signal,Electrics,avgWheelAV,avgWheelAV,number
+signal,Electrics,odometer,odometer,number
+signal,Electrics,speedLimiterTarget,speedLimiterTarget,number
+signal,Electrics,trip,trip,number
+signal,Electrics,abs,abs,number
+signal,Electrics,door_FR_coupler_attached,door_FR_coupler_attached,number
+signal,Electrics,nop,nop,number
+signal,Electrics,door_FL_coupler_notAttached,door_FL_coupler_notAttached,number
+signal,Electrics,turboSpin,turboSpin,number
+signal,Electrics,signal_right_input,signal_right_input,number
+signal,Electrics,lowfuel,lowfuel,boolean
+signal,Electrics,parkingbrake_input,parkingbrake_input,number
+signal,Electrics,tailgateCoupler_notAttached,tailgateCoupler_notAttached,number
+signal,Electrics,foglight_filament,foglight_filament,number
+signal,Electrics,turboRpmRatio,turboRpmRatio,number
+signal,Electrics,engineRunning,engineRunning,number
+signal,Electrics,maxrpm,maxrpm,number
+signal,Electrics,driveshaft,driveshaft,number
+signal,Electrics,watertemp,watertemp,number
+signal,Electrics,escActive,escActive,boolean
+signal,Electrics,boost,boost,number
+signal,Electrics,ignitionLevel,ignitionLevel,number
+signal,Electrics,clutch_input,clutch_input,number
+signal,Electrics,gear_A,gear_A,number
+signal,Electrics,fuelVolume,fuelVolume,number
+signal,Electrics,signal_R_filament,signal_R_filament,number
+signal,Electrics,rpmspin,rpmspin,number
+signal,Electrics,hazard,hazard,number
+signal,Electrics,signal_R,signal_R,number
+signal,Electrics,steeringUnassisted,steeringUnassisted,number
+signal,Electrics,absActive,absActive,number
+signal,Electrics,fog,fog,number
+signal,Electrics,isShifting,isShifting,boolean
+signal,Electrics,electricalLoadCoef,electricalLoadCoef,number
+signal,Electrics,accZSmooth,accZSmooth,number
+signal,Electrics,signal_L,signal_L,number
+signal,Electrics,lowhighbeam_signal_L,lowhighbeam_signal_L,number
+signal,Electrics,gearModeIndex,gearModeIndex,number
+signal,Electrics,wheelspeed,wheelspeed,number
+signal,Electrics,engineLoad,engineLoad,number
+signal,Electrics,horn,horn,number
+signal,Electrics,checkengine,checkengine,boolean
+signal,Electrics,lowpressure,lowpressure,number
+signal,Electrics,oil,oil,number
+signal,Electrics,lowhighBrake_filament,lowhighBrake_filament,number
+signal,Electrics,dualAxisY,dualAxisY,number
+signal,Electrics,maxGearIndex,maxGearIndex,number
+signal,Electrics,hazard_enabled,hazard_enabled,number
+signal,Electrics,steering,steering,number
+signal,Electrics,dualAxisX,dualAxisX,number
+signal,Electrics,oiltemp,oiltemp,number
+signal,Electrics,hoodCatchCoupler_notAttached,hoodCatchCoupler_notAttached,number
+signal,Electrics,accXSmooth,accXSmooth,number
+signal,Electrics,sunvisor_L_movement,sunvisor_L_movement,number
+signal,Electrics,brake_input,brake_input,number
+signal,Electrics,hasABS,hasABS,number
+signal,Electrics,minGearIndex,minGearIndex,number
+signal,Electrics,brakeGlow_RR,brakeGlow_RR,number
+signal,Electrics,tailgateCoupler_attached,tailgateCoupler_attached,number
+signal,Electrics,turboRPM,turboRPM,number
+signal,Electrics,fuel,fuel,number
+signal,Electrics,brakelight_signal_R,brakelight_signal_R,number
+signal,Electrics,clutch,clutch,number
+signal,Electrics,exhaustFlow,exhaustFlow,number
+signal,Electrics,turboBoost,turboBoost,number
+signal,Electrics,brakeGlow_FR,brakeGlow_FR,number
+signal,Electrics,lights_state,lights_state,number
+signal,Electrics,turboBoostMax,turboBoostMax,number
+signal,Electrics,parkingbrakelight,parkingbrakelight,number
+signal,Electrics,gear_M,gear_M,number
+signal,Electrics,twoStep,twoStep,boolean
+signal,Electrics,speedLimiterActive,speedLimiterActive,boolean
+signal,Electrics,engineThrottle,engineThrottle,number
+signal,Electrics,steering_input,steering_input,number
+signal,Electrics,lowbeam,lowbeam,number
+signal,Electrics,sunvisor_R_movement,sunvisor_R_movement,number
+signal,Electrics,ignition,ignition,boolean
+signal,Electrics,idlerpm,idlerpm,number
+signal,Electrics,altitude,altitude,number
+signal,Electrics,signal_left_input,signal_left_input,number
+signal,Electrics,isYCBrakeActive,isYCBrakeActive,number
+signal,Electrics,parkingbrake,parkingbrake,number
+signal,Electrics,tcsActive,tcsActive,boolean
+signal,Electrics,door_RR_coupler_notAttached,door_RR_coupler_notAttached,number
+signal,Electrics,door_RR_coupler_attached,door_RR_coupler_attached,number
+signal,Electrics,brakelight_signal_L,brakelight_signal_L,number
+signal,Electrics,highbeam_filament,highbeam_filament,number
+signal,Electrics,radiatorFanSpin,radiatorFanSpin,number
+signal,Electrics,door_RL_coupler_notAttached,door_RL_coupler_notAttached,number
+signal,Electrics,door_RL_coupler_attached,door_RL_coupler_attached,number
+signal,Electrics,brakeGlow_RL,brakeGlow_RL,number
+signal,Electrics,accYSmooth,accYSmooth,number
+signal,Electrics,throttle,throttle,number
+signal,Electrics,reverse_filament,reverse_filament,number
+signal,Electrics,rpm,rpm,number
+signal,Electrics,freezeState,freezeState,boolean
+signal,Electrics,lowhighbeam_signal_R,lowhighbeam_signal_R,number
+signal,Electrics,lowTirePressure,lowTirePressure,number
+signal,Electrics,tcs,tcs,number
+signal,Electrics,gearIndex,gearIndex,number
+signal,Electrics,brake,brake,number
+signal,Electrics,brakeGlow_FL,brakeGlow_FL,number
+signal,Electrics,lights,lights,number
+signal,Electrics,reverse_wigwag_R,reverse_wigwag_R,number
+signal,Electrics,sunvisor_R,sunvisor_R,number
+signal,Electrics,rpmTacho,rpmTacho,number
+signal,Electrics,door_FR_coupler_notAttached,door_FR_coupler_notAttached,number
+signal,Electrics,reverse,reverse,number
+signal,Electrics,lightbar,lightbar,number
+signal,Electrics,lowhighbeam,lowhighbeam,number
+signal,Electrics,door_FL_coupler_attached,door_FL_coupler_attached,number
+signal,Electrics,lockupClutchRatio,lockupClutchRatio,number
+signal,Electrics,highbeam,highbeam,number
+signal,Electrics,highbeam_wigwag_R,highbeam_wigwag_R,number
+signal,Electrics,airspeed,airspeed,number
+signal,Electrics,hoodCatchCoupler_attached,hoodCatchCoupler_attached,number
+signal,Electrics,fuelCapacity,fuelCapacity,number
+signal,Electrics,hoodLatchCoupler_attached,hoodLatchCoupler_attached,number
+signal,Electrics,hoodLatchCoupler_notAttached,hoodLatchCoupler_notAttached,number
+signal,Electrics,hasTCS,hasTCS,number
+signal,Electrics,clutchRatio,clutchRatio,number
+signal,Electrics,highbeam_wigwag_L,highbeam_wigwag_L,number
+signal,Electrics,dseWarningPulse,dseWarningPulse,number
+signal,Electrics,throttle_input,throttle_input,number
+signal,Electrics,isABSBrakeActive,isABSBrakeActive,number
+signal,Electrics,isTCBrakeActive,isTCBrakeActive,number
+signal,Electrics,turnsignal,turnsignal,number
+signal,Electrics,hasESC,hasESC,number
+signal,Powertrain,mainEngine isBroken,mainEngine isBroken,boolean
+signal,Powertrain,mainEngine outputAV1,mainEngine outputAV1,number
+signal,Powertrain,mainEngine outputTorque1,mainEngine outputTorque1,number
+signal,Powertrain,mainEngine inputAV,mainEngine inputAV,number
+signal,Powertrain,spindleRL isBroken,spindleRL isBroken,boolean
+signal,Powertrain,spindleRL outputAV1,spindleRL outputAV1,number
+signal,Powertrain,spindleRL gearRatio,spindleRL gearRatio,number
+signal,Powertrain,spindleRL outputTorque1,spindleRL outputTorque1,number
+signal,Powertrain,spindleRL inputAV,spindleRL inputAV,number
+signal,Powertrain,spindleRR isBroken,spindleRR isBroken,boolean
+signal,Powertrain,spindleRR outputAV1,spindleRR outputAV1,number
+signal,Powertrain,spindleRR gearRatio,spindleRR gearRatio,number
+signal,Powertrain,spindleRR outputTorque1,spindleRR outputTorque1,number
+signal,Powertrain,spindleRR inputAV,spindleRR inputAV,number
+signal,Powertrain,wheelaxleRL isBroken,wheelaxleRL isBroken,boolean
+signal,Powertrain,wheelaxleRL outputAV1,wheelaxleRL outputAV1,number
+signal,Powertrain,wheelaxleRL gearRatio,wheelaxleRL gearRatio,number
+signal,Powertrain,wheelaxleRL outputTorque1,wheelaxleRL outputTorque1,number
+signal,Powertrain,wheelaxleRL inputAV,wheelaxleRL inputAV,number
+signal,Powertrain,spindleFR isBroken,spindleFR isBroken,boolean
+signal,Powertrain,spindleFR outputAV1,spindleFR outputAV1,number
+signal,Powertrain,spindleFR gearRatio,spindleFR gearRatio,number
+signal,Powertrain,spindleFR outputTorque1,spindleFR outputTorque1,number
+signal,Powertrain,spindleFR inputAV,spindleFR inputAV,number
+signal,Powertrain,torsionReactorR isBroken,torsionReactorR isBroken,boolean
+signal,Powertrain,torsionReactorR outputAV1,torsionReactorR outputAV1,number
+signal,Powertrain,torsionReactorR gearRatio,torsionReactorR gearRatio,number
+signal,Powertrain,torsionReactorR outputTorque1,torsionReactorR outputTorque1,number
+signal,Powertrain,torsionReactorR inputAV,torsionReactorR inputAV,number
+signal,Powertrain,torqueConverter isBroken,torqueConverter isBroken,boolean
+signal,Powertrain,torqueConverter outputAV1,torqueConverter outputAV1,number
+signal,Powertrain,torqueConverter gearRatio,torqueConverter gearRatio,number
+signal,Powertrain,torqueConverter outputTorque1,torqueConverter outputTorque1,number
+signal,Powertrain,torqueConverter inputAV,torqueConverter inputAV,number
+signal,Powertrain,differential_R outputAV1,differential_R outputAV1,number
+signal,Powertrain,differential_R outputAV2,differential_R outputAV2,number
+signal,Powertrain,differential_R outputTorque2,differential_R outputTorque2,number
+signal,Powertrain,differential_R gearRatio,differential_R gearRatio,number
+signal,Powertrain,differential_R outputTorque1,differential_R outputTorque1,number
+signal,Powertrain,differential_R inputAV,differential_R inputAV,number
+signal,Powertrain,gearbox isBroken,gearbox isBroken,boolean
+signal,Powertrain,gearbox outputAV1,gearbox outputAV1,number
+signal,Powertrain,gearbox gearRatio,gearbox gearRatio,number
+signal,Powertrain,gearbox outputTorque1,gearbox outputTorque1,number
+signal,Powertrain,gearbox inputAV,gearbox inputAV,number
+signal,Powertrain,wheelaxleRR isBroken,wheelaxleRR isBroken,boolean
+signal,Powertrain,wheelaxleRR outputAV1,wheelaxleRR outputAV1,number
+signal,Powertrain,wheelaxleRR gearRatio,wheelaxleRR gearRatio,number
+signal,Powertrain,wheelaxleRR outputTorque1,wheelaxleRR outputTorque1,number
+signal,Powertrain,wheelaxleRR inputAV,wheelaxleRR inputAV,number
+signal,Powertrain,transfercase isBroken,transfercase isBroken,boolean
+signal,Powertrain,transfercase outputAV1,transfercase outputAV1,number
+signal,Powertrain,transfercase gearRatio,transfercase gearRatio,number
+signal,Powertrain,transfercase outputTorque1,transfercase outputTorque1,number
+signal,Powertrain,transfercase inputAV,transfercase inputAV,number
+signal,Powertrain,spindleFL isBroken,spindleFL isBroken,boolean
+signal,Powertrain,spindleFL outputAV1,spindleFL outputAV1,number
+signal,Powertrain,spindleFL gearRatio,spindleFL gearRatio,number
+signal,Powertrain,spindleFL outputTorque1,spindleFL outputTorque1,number
+signal,Powertrain,spindleFL inputAV,spindleFL inputAV,number
+signal,Powertrain,driveshaft isBroken,driveshaft isBroken,boolean
+signal,Powertrain,driveshaft outputAV1,driveshaft outputAV1,number
+signal,Powertrain,driveshaft gearRatio,driveshaft gearRatio,number
+signal,Powertrain,driveshaft outputTorque1,driveshaft outputTorque1,number
+signal,Powertrain,driveshaft inputAV,driveshaft inputAV,number
+signal,GForces,gx,gx - Lateral - (vehicle Coord.) - g,number
+signal,GForces,gy,gy - Longitudinal - (vehicle Coord.) - g,number
+signal,GForces,gz,gz - Vertical - (vehicle Coord.) - g,number
+signal,GForces,gx2,"gx2 - Lateral - (vehicle Coord., raw) - g",number
+signal,GForces,gy2,"gy2 - Longitudinal - (vehicle Coord., raw) - g",number
+signal,GForces,gz2,"gz2 - Vertical - (vehicle Coord., raw) - g",number
+signal,Damage,damage,damage,number
+signal,Damage,damageExt,damageExt,number
+signal,Damage,lowpressure,lowpressure,boolean
+signal,Damage,bodyFL,bodyFL,number
+signal,Damage,bodyFR,bodyFR,number
+signal,Damage,bodyML,bodyML,number
+signal,Damage,bodyMR,bodyMR,number
+signal,Damage,bodyRL,bodyRL,number
+signal,Damage,bodyRR,bodyRR,number
+signal,PartDamage,_etk800_body_etk800_bumper_F_etk800_fog_R_bulb_foglightBulb_halogen_55W,_etk800_body_etk800_bumper_F_etk800_fog_R_bulb_foglightBulb_halogen_55W,number
+signal,PartDamage,_etk800_body_etk800_bumper_R_etk800_bumper_R_licenseplate_bulb_R_incandescent_white_5W,_etk800_body_etk800_bumper_R_etk800_bumper_R_licenseplate_bulb_R_incandescent_white_5W,number
+signal,PartDamage,_etk800_body_etk800_dash_wagon_etk800_seat_FR_seat_occupant_FR_occupant_generic,_etk800_body_etk800_dash_wagon_etk800_seat_FR_seat_occupant_FR_occupant_generic,number
+signal,PartDamage,_etk800_body_etk800_dash_wagon_etk800_seats_R_etk800_seats_R_space_seat_occupant_RL_occupant_generic,_etk800_body_etk800_dash_wagon_etk800_seats_R_etk800_seats_R_space_seat_occupant_RL_occupant_generic,number
+signal,PartDamage,_etk800_body_etk800_dash_wagon_etk800_seats_R_etk800_seats_R_space_seat_occupant_RR_occupant_generic,_etk800_body_etk800_dash_wagon_etk800_seats_R_etk800_seats_R_space_seat_occupant_RR_occupant_generic,number
+signal,PartDamage,_etk800_body_etk800_fender_R_etk800_fender_R_signal_bulb_incandescent_amber_5W,_etk800_body_etk800_fender_R_etk800_fender_R_signal_bulb_incandescent_amber_5W,number
+signal,PartDamage,_etk800_body_etk800_headlight_R_etk800_headlight_R_high_bulb_headlightBulb_halogen_60W,_etk800_body_etk800_headlight_R_etk800_headlight_R_high_bulb_headlightBulb_halogen_60W,number
+signal,PartDamage,_etk800_body_etk800_headlight_R_etk800_headlight_R_low_bulb_headlightBulb_xenon_35W_projector,_etk800_body_etk800_headlight_R_etk800_headlight_R_low_bulb_headlightBulb_xenon_35W_projector,number
+signal,PartDamage,_etk800_body_etk800_headlight_R_etk800_headlight_R_signal_bulb_incandescent_amber_21W,_etk800_body_etk800_headlight_R_etk800_headlight_R_signal_bulb_incandescent_amber_21W,number
+signal,PartDamage,_etk800_body_etk800_tailgate_etk800_tailgate_fog_L_bulb_incandescent_red_21W,_etk800_body_etk800_tailgate_etk800_tailgate_fog_L_bulb_incandescent_red_21W,number
+signal,PartDamage,_etk800_body_etk800_tailgate_etk800_tailgate_reverse_R_bulb_incandescent_white_21W,_etk800_body_etk800_tailgate_etk800_tailgate_reverse_R_bulb_incandescent_white_21W,number
+signal,PartDamage,_etk800_body_etk800_tailgate_etk800_tailgate_taillight_L_bulb_incandescent_red_21W,_etk800_body_etk800_tailgate_etk800_tailgate_taillight_L_bulb_incandescent_red_21W,number
+signal,PartDamage,_etk800_body_etk800_tailgate_etk800_tailgate_taillight_R_bulb_incandescent_red_21W,_etk800_body_etk800_tailgate_etk800_tailgate_taillight_R_bulb_incandescent_red_21W,number
+signal,PartDamage,_etk800_body_etk800_taillight_L_etk800_taillight_L_brake_bulb_incandescent_red_21W,_etk800_body_etk800_taillight_L_etk800_taillight_L_brake_bulb_incandescent_red_21W,number
+signal,PartDamage,_etk800_body_etk800_taillight_L_etk800_taillight_L_signal_bulb_incandescent_amber_21W,_etk800_body_etk800_taillight_L_etk800_taillight_L_signal_bulb_incandescent_amber_21W,number
+signal,PartDamage,_etk800_body_etk800_taillight_R_etk800_taillight_R_brake_bulb_incandescent_red_21W,_etk800_body_etk800_taillight_R_etk800_taillight_R_brake_bulb_incandescent_red_21W,number
+signal,PartDamage,_etk800_body_etk800_taillight_R_etk800_taillight_R_running_bulb_generic_2inch_led_red_1W,_etk800_body_etk800_taillight_R_etk800_taillight_R_running_bulb_generic_2inch_led_red_1W,number
+signal,PartDamage,_etk800_body_etk800_taillight_R_etk800_taillight_R_signal_bulb_incandescent_amber_21W,_etk800_body_etk800_taillight_R_etk800_taillight_R_signal_bulb_incandescent_amber_21W,number
+signal,PartDamage,brakepad_F_sport,brakepad_F_sport,number
+signal,PartDamage,brakepad_R_sport,brakepad_R_sport,number
+signal,PartDamage,etk800,etk800,number
+signal,PartDamage,etk800_body_wagon,etk800_body_wagon,number
+signal,PartDamage,etk800_brake_F,etk800_brake_F,number
+signal,PartDamage,etk800_brake_R,etk800_brake_R,number
+signal,PartDamage,etk800_bumper_F,etk800_bumper_F,number
+signal,PartDamage,etk800_bumper_R,etk800_bumper_R,number
+signal,PartDamage,etk800_bumperbar_F,etk800_bumperbar_F,number
+signal,PartDamage,etk800_dash_wagon,etk800_dash_wagon,number
+signal,PartDamage,etk800_differential_R,etk800_differential_R,number
+signal,PartDamage,etk800_diffuser_R_854,etk800_diffuser_R_854,number
+signal,PartDamage,etk800_door_FL,etk800_door_FL,number
+signal,PartDamage,etk800_door_FR,etk800_door_FR,number
+signal,PartDamage,etk800_door_RL_wagon,etk800_door_RL_wagon,number
+signal,PartDamage,etk800_door_RR_wagon,etk800_door_RR_wagon,number
+signal,PartDamage,etk800_doordetent_FL,etk800_doordetent_FL,number
+signal,PartDamage,etk800_doordetent_FR,etk800_doordetent_FR,number
+signal,PartDamage,etk800_doordetent_RL,etk800_doordetent_RL,number
+signal,PartDamage,etk800_doordetent_RR,etk800_doordetent_RR,number
+signal,PartDamage,etk800_doorglass_FL,etk800_doorglass_FL,number
+signal,PartDamage,etk800_doorglass_FR,etk800_doorglass_FR,number
+signal,PartDamage,etk800_doorglass_RL_wagon,etk800_doorglass_RL_wagon,number
+signal,PartDamage,etk800_doorglass_RR_wagon,etk800_doorglass_RR_wagon,number
+signal,PartDamage,etk800_doorpanel_FL,etk800_doorpanel_FL,number
+signal,PartDamage,etk800_doorpanel_FR,etk800_doorpanel_FR,number
+signal,PartDamage,etk800_doorpanel_RL,etk800_doorpanel_RL,number
+signal,PartDamage,etk800_doorpanel_RR,etk800_doorpanel_RR,number
+signal,PartDamage,etk800_driveshaft_R,etk800_driveshaft_R,number
+signal,PartDamage,etk800_exhausttips_i4,etk800_exhausttips_i4,number
+signal,PartDamage,etk800_fender_L,etk800_fender_L,number
+signal,PartDamage,etk800_fender_R,etk800_fender_R,number
+signal,PartDamage,etk800_fueltank_diesel,etk800_fueltank_diesel,number
+signal,PartDamage,etk800_gauges_metric_diesel,etk800_gauges_metric_diesel,number
+signal,PartDamage,etk800_glass_sunroof_wagon,etk800_glass_sunroof_wagon,number
+signal,PartDamage,etk800_halfshafts_R,etk800_halfshafts_R,number
+signal,PartDamage,etk800_headlight_L,etk800_headlight_L,number
+signal,PartDamage,etk800_headlight_R,etk800_headlight_R,number
+signal,PartDamage,etk800_headlightpanel_L,etk800_headlightpanel_L,number
+signal,PartDamage,etk800_headlightpanel_R,etk800_headlightpanel_R,number
+signal,PartDamage,etk800_headliner_wagon_sunroof,etk800_headliner_wagon_sunroof,number
+signal,PartDamage,etk800_hood,etk800_hood,number
+signal,PartDamage,etk800_innerfenders,etk800_innerfenders,number
+signal,PartDamage,etk800_lettering_190d,etk800_lettering_190d,number
+signal,PartDamage,etk800_lettering_854,etk800_lettering_854,number
+signal,PartDamage,etk800_licenseplate_F_EU,etk800_licenseplate_F_EU,number
+signal,PartDamage,etk800_licenseplate_R_EU,etk800_licenseplate_R_EU,number
+signal,PartDamage,etk800_logo_F,etk800_logo_F,number
+signal,PartDamage,etk800_mirror_L,etk800_mirror_L,number
+signal,PartDamage,etk800_mirror_R,etk800_mirror_R,number
+signal,PartDamage,etk800_quarterglass_L_wagon,etk800_quarterglass_L_wagon,number
+signal,PartDamage,etk800_quarterglass_R_wagon,etk800_quarterglass_R_wagon,number
+signal,PartDamage,etk800_quarterpanels_wagon,etk800_quarterpanels_wagon,number
+signal,PartDamage,etk800_radiator,etk800_radiator,number
+signal,PartDamage,etk800_roof_wagon_sun,etk800_roof_wagon_sun,number
+signal,PartDamage,etk800_screen_branding_default,etk800_screen_branding_default,number
+signal,PartDamage,etk800_seat_FL,etk800_seat_FL,number
+signal,PartDamage,etk800_seat_FR,etk800_seat_FR,number
+signal,PartDamage,etk800_seats_R,etk800_seats_R,number
+signal,PartDamage,etk800_seats_R_occupants,etk800_seats_R_occupants,number
+signal,PartDamage,etk800_shifter_A,etk800_shifter_A,number
+signal,PartDamage,etk800_shock_R,etk800_shock_R,number
+signal,PartDamage,etk800_skin_brushedtrim,etk800_skin_brushedtrim,number
+signal,PartDamage,etk800_skin_interior_beige,etk800_skin_interior_beige,number
+signal,PartDamage,etk800_spring_R,etk800_spring_R,number
+signal,PartDamage,etk800_steer_paddles,etk800_steer_paddles,number
+signal,PartDamage,etk800_steering,etk800_steering,number
+signal,PartDamage,etk800_strut_F,etk800_strut_F,number
+signal,PartDamage,etk800_strutbrace_F,etk800_strutbrace_F,number
+signal,PartDamage,etk800_sunvisors,etk800_sunvisors,number
+signal,PartDamage,etk800_suspension_F,etk800_suspension_F,number
+signal,PartDamage,etk800_suspension_R,etk800_suspension_R,number
+signal,PartDamage,etk800_swaybar_F,etk800_swaybar_F,number
+signal,PartDamage,etk800_swaybar_R,etk800_swaybar_R,number
+signal,PartDamage,etk800_tailgate,etk800_tailgate,number
+signal,PartDamage,etk800_tailgateglass,etk800_tailgateglass,number
+signal,PartDamage,etk800_taillight_L,etk800_taillight_L,number
+signal,PartDamage,etk800_taillight_R,etk800_taillight_R,number
+signal,PartDamage,etk800_undertray,etk800_undertray,number
+signal,PartDamage,etk800_wheeldata_F,etk800_wheeldata_F,number
+signal,PartDamage,etk800_wheeldata_R,etk800_wheeldata_R,number
+signal,PartDamage,etk800_windshield,etk800_windshield,number
+signal,PartDamage,etk_DSE,etk_DSE,number
+signal,PartDamage,etk_DSE_ABS,etk_DSE_ABS,number
+signal,PartDamage,etk_DSE_ESC,etk_DSE_ESC,number
+signal,PartDamage,etk_DSE_TC_RWD,etk_DSE_TC_RWD,number
+signal,PartDamage,etk_DSE_drivemodes_default_comfort,etk_DSE_drivemodes_default_comfort,number
+signal,PartDamage,etk_DSE_drivemodes_stock_ICE,etk_DSE_drivemodes_stock_ICE,number
+signal,PartDamage,etk_converter_diesel,etk_converter_diesel,number
+signal,PartDamage,etk_engine_ecu_speedlimit_230,etk_engine_ecu_speedlimit_230,number
+signal,PartDamage,etk_engine_i4_2.0_diesel,etk_engine_i4_2.0_diesel,number
+signal,PartDamage,etk_engine_i4_2.0_diesel_ecu_190,etk_engine_i4_2.0_diesel_ecu_190,number
+signal,PartDamage,etk_engine_i4_2.0_diesel_internals,etk_engine_i4_2.0_diesel_internals,number
+signal,PartDamage,etk_enginemounts,etk_enginemounts,number
+signal,PartDamage,etk_exhaust_i4_2.0_diesel,etk_exhaust_i4_2.0_diesel,number
+signal,PartDamage,etk_finaldrive_R_281,etk_finaldrive_R_281,number
+signal,PartDamage,etk_intake_i4_2.0_diesel_turbo,etk_intake_i4_2.0_diesel_turbo,number
+signal,PartDamage,etk_oilpan_i4,etk_oilpan_i4,number
+signal,PartDamage,etk_transfer_case_RWD,etk_transfer_case_RWD,number
+signal,PartDamage,etk_transmission_8A_diesel,etk_transmission_8A_diesel,number
+signal,PartDamage,etk_wheel_01a_18x9_F,etk_wheel_01a_18x9_F,number
+signal,PartDamage,etk_wheel_01a_18x9_R,etk_wheel_01a_18x9_R,number
+signal,PartDamage,foglightBulb_halogen_55W,foglightBulb_halogen_55W,number
+signal,PartDamage,generic_2inch_led_red_1W,generic_2inch_led_red_1W,number
+signal,PartDamage,headlightBulb_halogen_60W,headlightBulb_halogen_60W,number
+signal,PartDamage,headlightBulb_xenon_35W_projector,headlightBulb_xenon_35W_projector,number
+signal,PartDamage,incandescent_amber_21W,incandescent_amber_21W,number
+signal,PartDamage,incandescent_amber_5W,incandescent_amber_5W,number
+signal,PartDamage,incandescent_red_21W,incandescent_red_21W,number
+signal,PartDamage,incandescent_white_21W,incandescent_white_21W,number
+signal,PartDamage,incandescent_white_5W,incandescent_white_5W,number
+signal,PartDamage,occupant_generic,occupant_generic,number
+signal,PartDamage,soundscape_horn_1,soundscape_horn_1,number
+signal,PartDamage,tire_F_245_40_18_sport,tire_F_245_40_18_sport,number
+signal,PartDamage,tire_R_245_40_18_sport,tire_R_245_40_18_sport,number
+signal,Time,simTime,simTime - seconds,number
+signal,IMU 2,imuPositionX,imuPositionX - Lateral - (world Coord.) - meters,number
+signal,IMU 2,imuPositionY,imuPositionY - Longitudinal - (world Coord.) - meters,number
+signal,IMU 2,imuPositionZ,imuPositionZ - Vertical - (world Coord.) - meters,number
+signal,IMU 2,imuAxis1DirectionX,"imuAxis1DirectionX - Lateral - (sensor axis 1 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis1DirectionY,"imuAxis1DirectionY - Longitudinal - (sensor axis 1 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis1DirectionZ,"imuAxis1DirectionZ - Vertical - (sensor axis 1 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis2DirectionX,"imuAxis2DirectionX - Lateral - (sensor axis 2 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis2DirectionY,"imuAxis2DirectionY - Longitudinal - (sensor axis 2 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis2DirectionZ,"imuAxis2DirectionZ - Vertical - (sensor axis 2 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis3DirectionX,"imuAxis3DirectionX - Lateral - (sensor axis 3 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis3DirectionY,"imuAxis3DirectionY - Longitudinal - (sensor axis 3 Coord., world components) - dimensionless",number
+signal,IMU 2,imuAxis3DirectionZ,"imuAxis3DirectionZ - Vertical - (sensor axis 3 Coord., world components) - dimensionless",number
+signal,IMU 2,imuMass,imuMass - kg,number
+signal,IMU 2,imuAngularVelocityRawAxis1,imuAngularVelocityRawAxis1 - Longitudinal - (sensor Coord.) - rad/s,number
+signal,IMU 2,imuAngularVelocityRawAxis2,imuAngularVelocityRawAxis2 - Vertical - (sensor Coord.) - rad/s,number
+signal,IMU 2,imuAngularVelocityRawAxis3,imuAngularVelocityRawAxis3 - Lateral - (sensor Coord.) - rad/s,number
+signal,IMU 2,imuAngularVelocitySmoothedAxis1,imuAngularVelocitySmoothedAxis1 - Longitudinal - (sensor Coord.) - rad/s,number
+signal,IMU 2,imuAngularVelocitySmoothedAxis2,imuAngularVelocitySmoothedAxis2 - Vertical - (sensor Coord.) - rad/s,number
+signal,IMU 2,imuAngularVelocitySmoothedAxis3,imuAngularVelocitySmoothedAxis3 - Lateral - (sensor Coord.) - rad/s,number
+signal,IMU 2,imuAccelerationRawAxis1,imuAccelerationRawAxis1 - Longitudinal - (sensor Coord.) - ms^-2,number
+signal,IMU 2,imuAccelerationRawAxis2,imuAccelerationRawAxis2 - Vertical - (sensor Coord.) - ms^-2,number
+signal,IMU 2,imuAccelerationRawAxis3,imuAccelerationRawAxis3 - Lateral - (sensor Coord.) - ms^-2,number
+signal,IMU 2,imuAccelerationSmoothedAxis1,imuAccelerationSmoothedAxis1 - Longitudinal - (sensor Coord.) - ms^-2,number
+signal,IMU 2,imuAccelerationSmoothedAxis2,imuAccelerationSmoothedAxis2 - Vertical - (sensor Coord.) - ms^-2,number
+signal,IMU 2,imuAccelerationSmoothedAxis3,imuAccelerationSmoothedAxis3 - Lateral - (sensor Coord.) - ms^-2,number
+signal,IMU 2,imuAngularAccelerationAxis1,imuAngularAccelerationAxis1 - Longitudinal - (sensor Coord.) - rad/s^2,number
+signal,IMU 2,imuAngularAccelerationAxis2,imuAngularAccelerationAxis2 - Vertical - (sensor Coord.) - rad/s^2,number
+signal,IMU 2,imuAngularAccelerationAxis3,imuAngularAccelerationAxis3 - Lateral - (sensor Coord.) - rad/s^2,number
+signal,IMU 2,imuReadingTimestamp,imuReadingTimestamp - seconds,number
+signal,GPS 2,gpsXCoordinate,gpsXCoordinate - Lateral - (world Coord.) - meters,number
+signal,GPS 2,gpsYCoordinate,gpsYCoordinate - Longitudinal - (world Coord.) - meters,number
+signal,GPS 2,gpsLongitude,gpsLongitude - degrees,number
+signal,GPS 2,gpsLatitude,gpsLatitude - degrees,number
+signal,GPS 2,gpsReadingTimestamp,gpsReadingTimestamp - seconds,number
+signal,GPS 3,gpsXCoordinate,gpsXCoordinate - Lateral - (world Coord.) - meters,number
+signal,GPS 3,gpsYCoordinate,gpsYCoordinate - Longitudinal - (world Coord.) - meters,number
+signal,GPS 3,gpsLongitude,gpsLongitude - degrees,number
+signal,GPS 3,gpsLatitude,gpsLatitude - degrees,number
+signal,GPS 3,gpsReadingTimestamp,gpsReadingTimestamp - seconds,number
+signal,GPS 4,gpsXCoordinate,gpsXCoordinate - Lateral - (world Coord.) - meters,number
+signal,GPS 4,gpsYCoordinate,gpsYCoordinate - Longitudinal - (world Coord.) - meters,number
+signal,GPS 4,gpsLongitude,gpsLongitude - degrees,number
+signal,GPS 4,gpsLatitude,gpsLatitude - degrees,number
+signal,GPS 4,gpsReadingTimestamp,gpsReadingTimestamp - seconds,number
+signal,GPS 5,gpsXCoordinate,gpsXCoordinate - Lateral - (world Coord.) - meters,number
+signal,GPS 5,gpsYCoordinate,gpsYCoordinate - Longitudinal - (world Coord.) - meters,number
+signal,GPS 5,gpsLongitude,gpsLongitude - degrees,number
+signal,GPS 5,gpsLatitude,gpsLatitude - degrees,number
+signal,GPS 5,gpsReadingTimestamp,gpsReadingTimestamp - seconds,number
+signal,GPS 6,gpsXCoordinate,gpsXCoordinate - Lateral - (world Coord.) - meters,number
+signal,GPS 6,gpsYCoordinate,gpsYCoordinate - Longitudinal - (world Coord.) - meters,number
+signal,GPS 6,gpsLongitude,gpsLongitude - degrees,number
+signal,GPS 6,gpsLatitude,gpsLatitude - degrees,number
+signal,GPS 6,gpsReadingTimestamp,gpsReadingTimestamp - seconds,number
+signal,Ideal RADAR,idealRADARVehicle1Distance,idealRADARVehicle1Distance - meters,number
+signal,Ideal RADAR,idealRADARVehicle1Length,idealRADARVehicle1Length - meters,number
+signal,Ideal RADAR,idealRADARVehicle1Width,idealRADARVehicle1Width - meters,number
+signal,Ideal RADAR,idealRADARVehicle1VelocityX,idealRADARVehicle1VelocityX - Lateral - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle1VelocityY,idealRADARVehicle1VelocityY - Longitudinal - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle1VelocityZ,idealRADARVehicle1VelocityZ - Vertical - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle1AccelerationX,idealRADARVehicle1AccelerationX - Lateral - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle1AccelerationY,idealRADARVehicle1AccelerationY - Longitudinal - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle1AccelerationZ,idealRADARVehicle1AccelerationZ - Vertical - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle1RelativeDistanceX,idealRADARVehicle1RelativeDistanceX - Longitudinal - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle1RelativeDistanceY,idealRADARVehicle1RelativeDistanceY - Lateral - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle1RelativeVelocityX,idealRADARVehicle1RelativeVelocityX - Longitudinal - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle1RelativeVelocityY,idealRADARVehicle1RelativeVelocityY - Lateral - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle1RelativeAccelerationX,idealRADARVehicle1RelativeAccelerationX - Longitudinal - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle1RelativeAccelerationY,idealRADARVehicle1RelativeAccelerationY - Lateral - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle2Distance,idealRADARVehicle2Distance - meters,number
+signal,Ideal RADAR,idealRADARVehicle2Length,idealRADARVehicle2Length - meters,number
+signal,Ideal RADAR,idealRADARVehicle2Width,idealRADARVehicle2Width - meters,number
+signal,Ideal RADAR,idealRADARVehicle2VelocityX,idealRADARVehicle2VelocityX - Lateral - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle2VelocityY,idealRADARVehicle2VelocityY - Longitudinal - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle2VelocityZ,idealRADARVehicle2VelocityZ - Vertical - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle2AccelerationX,idealRADARVehicle2AccelerationX - Lateral - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle2AccelerationY,idealRADARVehicle2AccelerationY - Longitudinal - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle2AccelerationZ,idealRADARVehicle2AccelerationZ - Vertical - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle2RelativeDistanceX,idealRADARVehicle2RelativeDistanceX - Longitudinal - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle2RelativeDistanceY,idealRADARVehicle2RelativeDistanceY - Lateral - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle2RelativeVelocityX,idealRADARVehicle2RelativeVelocityX - Longitudinal - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle2RelativeVelocityY,idealRADARVehicle2RelativeVelocityY - Lateral - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle2RelativeAccelerationX,idealRADARVehicle2RelativeAccelerationX - Longitudinal - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle2RelativeAccelerationY,idealRADARVehicle2RelativeAccelerationY - Lateral - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle3Distance,idealRADARVehicle3Distance - meters,number
+signal,Ideal RADAR,idealRADARVehicle3Length,idealRADARVehicle3Length - meters,number
+signal,Ideal RADAR,idealRADARVehicle3Width,idealRADARVehicle3Width - meters,number
+signal,Ideal RADAR,idealRADARVehicle3VelocityX,idealRADARVehicle3VelocityX - Lateral - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle3VelocityY,idealRADARVehicle3VelocityY - Longitudinal - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle3VelocityZ,idealRADARVehicle3VelocityZ - Vertical - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle3AccelerationX,idealRADARVehicle3AccelerationX - Lateral - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle3AccelerationY,idealRADARVehicle3AccelerationY - Longitudinal - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle3AccelerationZ,idealRADARVehicle3AccelerationZ - Vertical - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle3RelativeDistanceX,idealRADARVehicle3RelativeDistanceX - Longitudinal - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle3RelativeDistanceY,idealRADARVehicle3RelativeDistanceY - Lateral - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle3RelativeVelocityX,idealRADARVehicle3RelativeVelocityX - Longitudinal - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle3RelativeVelocityY,idealRADARVehicle3RelativeVelocityY - Lateral - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle3RelativeAccelerationX,idealRADARVehicle3RelativeAccelerationX - Longitudinal - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle3RelativeAccelerationY,idealRADARVehicle3RelativeAccelerationY - Lateral - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle4Distance,idealRADARVehicle4Distance - meters,number
+signal,Ideal RADAR,idealRADARVehicle4Length,idealRADARVehicle4Length - meters,number
+signal,Ideal RADAR,idealRADARVehicle4Width,idealRADARVehicle4Width - meters,number
+signal,Ideal RADAR,idealRADARVehicle4VelocityX,idealRADARVehicle4VelocityX - Lateral - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle4VelocityY,idealRADARVehicle4VelocityY - Longitudinal - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle4VelocityZ,idealRADARVehicle4VelocityZ - Vertical - (world Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle4AccelerationX,idealRADARVehicle4AccelerationX - Lateral - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle4AccelerationY,idealRADARVehicle4AccelerationY - Longitudinal - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle4AccelerationZ,idealRADARVehicle4AccelerationZ - Vertical - (world Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle4RelativeDistanceX,idealRADARVehicle4RelativeDistanceX - Longitudinal - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle4RelativeDistanceY,idealRADARVehicle4RelativeDistanceY - Lateral - (player-vehicle Coord.) - meters,number
+signal,Ideal RADAR,idealRADARVehicle4RelativeVelocityX,idealRADARVehicle4RelativeVelocityX - Longitudinal - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle4RelativeVelocityY,idealRADARVehicle4RelativeVelocityY - Lateral - (player-vehicle Coord.) - m/s,number
+signal,Ideal RADAR,idealRADARVehicle4RelativeAccelerationX,idealRADARVehicle4RelativeAccelerationX - Longitudinal - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARVehicle4RelativeAccelerationY,idealRADARVehicle4RelativeAccelerationY - Lateral - (player-vehicle Coord.) - ms^-2,number
+signal,Ideal RADAR,idealRADARReadingTimestamp,idealRADARReadingTimestamp - seconds,number
+signal,Roads Sensor,roadsRoadHalfWidth,roadsRoadHalfWidth - meters,number
+signal,Roads Sensor,roadsRoadRadius,roadsRoadRadius - meters,number
+signal,Roads Sensor,roadsRoadHeading,roadsRoadHeading - rad,number
+signal,Roads Sensor,roadsDistanceToCenterline,roadsDistanceToCenterline - meters,number
+signal,Roads Sensor,roadsDistanceToRoadLeftEdge,roadsDistanceToRoadLeftEdge - meters,number
+signal,Roads Sensor,roadsDistanceToRoadRightEdge,roadsDistanceToRoadRightEdge - meters,number
+signal,Roads Sensor,roadsDrivability,roadsDrivability,number
+signal,Roads Sensor,roadsSpeedLimit,roadsSpeedLimit,number
+signal,Roads Sensor,roadsIsOneWay,roadsIsOneWay,boolean
+signal,Roads Sensor,roadsClosestPointX,roadsClosestPointX - Lateral - (world Coord.) - meters,number
+signal,Roads Sensor,roadsClosestPointY,roadsClosestPointY - Longitudinal - (world Coord.) - meters,number
+signal,Roads Sensor,roadsClosestPointZ,roadsClosestPointZ - Vertical - (world Coord.) - meters,number
+signal,Roads Sensor,roads2ndClosestPointX,roads2ndClosestPointX - Lateral - (world Coord.) - meters,number
+signal,Roads Sensor,roads2ndClosestPointY,roads2ndClosestPointY - Longitudinal - (world Coord.) - meters,number
+signal,Roads Sensor,roads2ndClosestPointZ,roads2ndClosestPointZ - Vertical - (world Coord.) - meters,number
+signal,Roads Sensor,roads3rdClosestPointX,roads3rdClosestPointX - Lateral - (world Coord.) - meters,number
+signal,Roads Sensor,roads3rdClosestPointY,roads3rdClosestPointY - Longitudinal - (world Coord.) - meters,number
+signal,Roads Sensor,roads3rdClosestPointZ,roads3rdClosestPointZ - Vertical - (world Coord.) - meters,number
+signal,Roads Sensor,roads4thClosestPointX,roads4thClosestPointX - Lateral - (world Coord.) - meters,number
+signal,Roads Sensor,roads4thClosestPointY,roads4thClosestPointY - Longitudinal - (world Coord.) - meters,number
+signal,Roads Sensor,roads4thClosestPointZ,roads4thClosestPointZ - Vertical - (world Coord.) - meters,number
+signal,Roads Sensor,roadsReadingTimestamp,roadsReadingTimestamp - seconds,number
+settings,,filename,vsl_signals_log.csv,string
+settings,,steps,1000,number
+vehicle,,model,etk800,string
+vehicle,,config,vehicles/etk800/854_190d_A.pc,string
