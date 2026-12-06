@@ -47,6 +47,15 @@ ADAS
    :members:
    :undoc-members:
 
+AI
+==
+
+.. automodule:: beamngpy.ai
+   :members:
+   :imported-members:
+   :undoc-members:
+   :show-inheritance:
+
 Scenario
 ========
 

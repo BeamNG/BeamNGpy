@@ -47,15 +47,16 @@ class BNGDisconnectedError(ValueError):
     pass
 
 
-def create_warning(msg: str, category: Any = None) -> None:
+def create_warning(msg: str, category: Any = None, stacklevel: int = 3) -> None:
     """
     Helper function for BeamNGpy modules to create warnings.
 
     Args:
         msg: message to be displayed
         category: Category of warning to be issued. See `warnings` documentation for more details. Defaults to None.
+        stacklevel: Call stack depth reported for the warning (``3`` points to the caller of the BeamNGpy method). Defaults to ``3``.
     """
-    warnings.warn(msg, category=category, stacklevel=2)
+    warnings.warn(msg, category=category, stacklevel=stacklevel)
 
 
 def config_logging(
