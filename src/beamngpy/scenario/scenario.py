@@ -440,6 +440,32 @@ class Scenario:
                 f"Did not spawn vehicle with id '{vehicle.vid}'."
             )
 
+    def add_ai_setup(self, setup: Any, *, safe_spawn: bool = False, auto_enter: bool = False) -> None:
+        """
+        Adds all vehicles from an :class:`.AISetup` to this scenario. Works both before
+        :meth:`make` and on an already-loaded scenario, reusing matching live vehicles
+        by vehicle ID instead of spawning duplicates.
+
+        Args:
+            setup: The :class:`.AISetup` instance whose vehicles and spawn poses should be added.
+            safe_spawn: If True, spawns vehicles in the nearest safe position on the ground. Defaults to False.
+            auto_enter: If True, switches the player camera to each spawned vehicle. Defaults to False.
+        """
+        live = self.bng.vehicles.get_current(include_config=False) if self.bng else {}
+        for slot, veh in list(setup.vehicles.items()):
+            if veh.vid in self.vehicles:
+                setup.vehicles[slot] = self.vehicles[veh.vid]
+                continue
+            live_veh = live.get(veh.vid) if self.bng else None
+            if live_veh is not None:
+                if getattr(live_veh, "connection", None) is None:
+                    live_veh.connect(self.bng)
+                setup.vehicles[slot] = live_veh
+                self.vehicles[live_veh.vid] = live_veh
+                continue
+            pos, rot = setup.poses[slot]
+            self.add_vehicle(veh, pos=pos, rot_quat=rot, safe_spawn=safe_spawn, auto_enter=auto_enter)
+
     def remove_vehicle(self, vehicle: Vehicle) -> None:
         """
         Removes the given :class:`.Vehicle`: from this scenario. If the
