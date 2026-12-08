@@ -10,13 +10,18 @@ from beamngpy import BeamNGpy, Scenario, Vehicle, angle_to_quat, sensors
 from beamngpy.logging import BNGValueError
 from beamngpy.types import Float3, StrDict
 
-from tests.helpers import loaded_scenario, restart_vehicles
+from beamngpy.tools.tech_ground_util import add_simple_road_network, clear_tech_ground
+from tests.helpers import loaded_scenario, restart_vehicles, using_timeout
 
-_ISLAND_EGO_POS: Float3 = (-241.901, -379.48, 31.719)
-_ISLAND_OTHER_POS: Float3 = (148.242, 292.909, 41.847)
-_ISLAND_EGO_ROT = angle_to_quat((0, 0, -85))
-_ISLAND_OTHER_ROT = angle_to_quat((0, 0, 95))
-_SPAWN_NEAR_EGO: Float3 = (-231.901, -379.48, 31.719)
+# Positions on the add_simple_road_network map: ego on rn_spur_out facing east,
+# other on rn_spur_in facing west. The spur ends sit >500 m apart and the nearest
+# signal-controlled junction is >1 km of road from both, so traffic-AI checks
+# never hit a red-light stop. wp_1 (manual waypoint AI target) is at (900, 138).
+_EGO_POS: Float3 = (400.0, 118.0, 0.0)
+_OTHER_POS: Float3 = (930.0, 138.0, 0.0)
+_EGO_ROT = angle_to_quat((0, 0, -90))  # eastbound
+_OTHER_ROT = angle_to_quat((0, 0, 90))  # westbound
+_SPAWN_NEAR_EGO: Float3 = (410.0, 118.0, 0.0)
 
 
 def assert_continued_movement(bng: BeamNGpy, vehicle: Vehicle, start_pos: Float3):
@@ -39,18 +44,26 @@ class TestVehicleShared:
         other = Vehicle("other", model="etk800")
         vehicle.sensors.attach("electrics", sensors.Electrics())
         other.sensors.attach("electrics", sensors.Electrics())
-        with loaded_scenario(
-            beamng,
-            level="small_island",
-            name="vehicle_shared",
-            vehicles=[
-                (vehicle, {"pos": _ISLAND_EGO_POS, "rot_quat": _ISLAND_EGO_ROT}),
-                (other, {"pos": _ISLAND_OTHER_POS, "rot_quat": _ISLAND_OTHER_ROT}),
-            ],
-            hz=50,
-            pause=True,
-        ) as (bng, scenario):
-            yield bng, vehicle, other, scenario
+        # Writes the road network (roads, signals, wp_1) into the level folder;
+        # loaded_scenario's level load is the reload that picks it up.
+        with using_timeout(beamng, 120) as bng:
+            add_simple_road_network(bng)
+        try:
+            with loaded_scenario(
+                beamng,
+                level="tech_ground",
+                name="vehicle_shared",
+                vehicles=[
+                    (vehicle, {"pos": _EGO_POS, "rot_quat": _EGO_ROT}),
+                    (other, {"pos": _OTHER_POS, "rot_quat": _OTHER_ROT}),
+                ],
+                hz=50,
+                pause=True,
+            ) as (bng, scenario):
+                yield bng, vehicle, other, scenario
+        finally:
+            with using_timeout(beamng, 120) as bng:
+                clear_tech_ground(bng)
 
     @pytest.fixture(autouse=True)
     def _reset_shared_vehicles(self, scene):
@@ -155,20 +168,20 @@ class TestVehicleShared:
                 restart_vehicles(bng, vehicle, other)
             setup()
             bng.control.step(500)
-            assert_continued_movement(bng, vehicle, _ISLAND_EGO_POS)
+            assert_continued_movement(bng, vehicle, _EGO_POS)
 
         restart_vehicles(bng, vehicle, other)
         vehicle.teleport(
-            _ISLAND_EGO_POS,
-            rot_quat=_ISLAND_EGO_ROT,
+            _EGO_POS,
+            rot_quat=_EGO_ROT,
             reset=False,
         )
         bng.control.pause()
 
         script = [
-            {"x": -241.9, "y": -379.5, "z": 31.7, "t": 0.0},
-            {"x": -231.9, "y": -380.3, "z": 31.7, "t": 5.0},
-            {"x": -221.9, "y": -381.2, "z": 31.7, "t": 10.0},
+            {"x": 400.0, "y": 118.0, "z": 0.0, "t": 0.0},
+            {"x": 410.0, "y": 118.0, "z": 0.0, "t": 5.0},
+            {"x": 420.0, "y": 118.0, "z": 0.0, "t": 10.0},
         ]
         vehicle.ai.set_script(script)
         bng.control.step(670, wait=True)
@@ -197,7 +210,7 @@ class TestVehicleShared:
         bng.control.step(600, wait=True)
 
         try:
-            assert_continued_movement(bng, other, _ISLAND_OTHER_POS)
+            assert_continued_movement(bng, other, _OTHER_POS)
         finally:
             bng.traffic.stop()
             bng.control.pause()
