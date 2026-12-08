@@ -11,6 +11,13 @@ if TYPE_CHECKING:
     from beamngpy.beamng import BeamNGpy
 
 
+DEFAULT_SIGNAL_CYCLE: List[Tuple[str, float]] = [
+    ("greenTrafficLight", 14.0),
+    ("yellowTrafficLight", 3.5),
+    ("redTrafficLight", 2.0),
+]
+
+
 def _vec3_xyz(
     v: Any, default: Tuple[float, float, float] = (0.0, 0.0, 0.0)
 ) -> Tuple[float, float, float]:
@@ -227,3 +234,231 @@ class TrafficSignalsApi(Api):
             out = dict(out)
             out["instance_name"] = instance_name
         return out
+
+    def setup_custom_signals(
+        self,
+        signals: Dict[str, Any],
+        *,
+        auto_objects: bool = True,
+        signal_objects: Optional[Dict[str, Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Place user-defined traffic signals on the currently loaded level.
+
+        Applies ``signals`` through ``core_trafficSignals.loadSignals`` right away
+        (no level-file edits, no level reload). Call after a scenario with roads is
+        loaded; each instance binds to the nearest drivable navgraph road, and
+        instances with no road within reach are reported in ``missing``.
+
+        The custom set replaces the level's live signals until
+        :meth:`clear_custom_signals` or the next level reload.
+
+        Args:
+            signals: ``signals.json``-shaped dict with ``instances``,
+                ``controllers`` and ``sequences`` lists; every entry needs a unique
+                numeric ``id``. An instance binds via ``pos`` / ``dir`` (approach
+                direction of the controlled traffic) to its ``controllerId`` /
+                ``sequenceId``::
+
+                    {
+                        "controllers": [{
+                            "id": 1, "name": "my_crossing", "type": "lightsBasic",
+                            "isSimple": False, "defaultIndex": 3,
+                            "states": [
+                                {"state": "greenTrafficLight", "duration": 14},
+                                {"state": "yellowTrafficLight", "duration": 3.5},
+                                {"state": "redTrafficLight", "duration": 2},
+                            ],
+                        }],
+                        "sequences": [{
+                            "id": 10, "name": "my_sequence", "startTime": 0,
+                            "startDisabled": False, "ignoreTimer": False,
+                            "phases": [{"controllerIds": [1]}],
+                        }],
+                        "instances": [{
+                            "id": 101, "name": "my_signal",
+                            "pos": [600.0, 122.0, 0.0], "dir": [1.0, 0.0, 0.0],
+                            "controllerId": 1, "sequenceId": 10,
+                            "startDisabled": False,
+                        }],
+                    }
+            auto_objects: Create a signal-head shape for instances that have none
+                (default overhead light shape unless overridden).
+            signal_objects: Per instance name, optional ``shape`` (dae path),
+                ``position`` ``[x, y, z]`` (default instance ``pos``) and
+                ``rotation`` ``[x, y, z, w]`` (default: head faces the oncoming
+                ``dir`` of its instance).
+
+        Returns:
+            ``instances`` (live rows as in :meth:`list_instances`),
+            ``createdObjects`` (count of signal-head shapes created), ``missing``
+            (instance names dropped for lack of a nearby road).
+        """
+        for key in ("controllers", "sequences", "instances"):
+            if not isinstance(signals.get(key), list):
+                raise ValueError(f"signals[{key!r}] must be a list")
+        if not signals["instances"]:
+            raise ValueError("signals must contain at least one instance")
+        data: StrDict = dict(
+            type="SetupCustomTrafficSignals",
+            signals=signals,
+            autoObjects=auto_objects,
+        )
+        if signal_objects is not None:
+            data["signalObjects"] = signal_objects
+        resp = self._send(data).recv("CustomTrafficSignalsSetup")
+        return resp["data"]
+
+    def add_custom_signals(
+        self,
+        name: str,
+        signals: List[Dict[str, Any]],
+        *,
+        cycle: List[Tuple[str, float]] = DEFAULT_SIGNAL_CYCLE,
+    ) -> Dict[str, Any]:
+        """
+        Compact form of :meth:`setup_custom_signals`: place signals at your own
+        positions without hand-writing the ``signals.json`` schema.
+
+        Every signal entry needs ``pos`` and ``dir`` (travel direction of the
+        controlled traffic) and optionally ``name``, ``phase`` (int, default 0),
+        ``shape`` (signal-head ``.dae``), ``object_pos`` and ``rotation``
+        ``[x, y, z, w]`` head-placement overrides. Each distinct ``phase`` value
+        becomes one controller running the same ``cycle``; all controllers live
+        in a single sequence, so signals on different phases conflict with each
+        other (e.g. the two arms of a T junction). Ids and element names are
+        generated from the ``name`` prefix.
+
+        Args:
+            name: Prefix for generated controller/sequence/instance names.
+            signals: One dict per signal head (see above).
+            cycle: ``(state, duration_s)`` steps every controller runs; last
+                state is the initial/red-equivalent default.
+
+        Returns:
+            Same dict as :meth:`setup_custom_signals` (``instances``,
+            ``createdObjects``, ``missing``).
+        """
+        if not signals:
+            raise ValueError("signals must contain at least one entry")
+        if not cycle:
+            raise ValueError("cycle must not be empty")
+
+        controllers: Dict[int, Dict[str, Any]] = {}
+        instances: List[Dict[str, Any]] = []
+        signal_objects: Dict[str, Dict[str, Any]] = {}
+        for i, entry in enumerate(signals, start=1):
+            for required in ("pos", "dir"):
+                if required not in entry:
+                    raise ValueError(f"signals[{i - 1}] missing {required!r}")
+            phase = int(entry.get("phase", 0))
+            if phase not in controllers:
+                controllers[phase] = {
+                    "id": len(controllers) + 1,
+                    "name": f"{name}_phase{phase}",
+                    "type": "lightsBasic",
+                    "isSimple": False,
+                    "defaultIndex": len(cycle),
+                    "states": [
+                        {"state": state, "duration": float(duration)}
+                        for state, duration in cycle
+                    ],
+                }
+            inst_name = entry.get("name", f"{name}_{i}")
+            instances.append(
+                {
+                    "id": 100 + i,
+                    "name": inst_name,
+                    "pos": [float(c) for c in entry["pos"]],
+                    "dir": [float(c) for c in entry["dir"]],
+                    "controllerId": controllers[phase]["id"],
+                    "sequenceId": 10,
+                    "startDisabled": False,
+                }
+            )
+            opts: Dict[str, Any] = {}
+            if entry.get("shape") is not None:
+                opts["shape"] = entry["shape"]
+            if entry.get("object_pos") is not None:
+                opts["position"] = [float(c) for c in entry["object_pos"]]
+            if entry.get("rotation") is not None:
+                opts["rotation"] = [float(c) for c in entry["rotation"]]
+            if opts:
+                signal_objects[inst_name] = opts
+
+        signals_data = {
+            "controllers": list(controllers.values()),
+            "sequences": [
+                {
+                    "id": 10,
+                    "name": f"{name}_seq",
+                    "startTime": 0,
+                    "startDisabled": False,
+                    "ignoreTimer": False,
+                    "phases": [{"controllerIds": [c["id"]]} for c in controllers.values()],
+                }
+            ],
+            "instances": instances,
+        }
+        return self.setup_custom_signals(
+            signals_data, signal_objects=signal_objects or None
+        )
+
+    def clear_custom_signals(self) -> None:
+        """
+        Remove custom signals placed by :meth:`setup_custom_signals` (and their
+        auto-created signal heads); the level's own signals.json takes effect again.
+        """
+        self._send(dict(type="ClearCustomTrafficSignals")).ack(
+            "CustomTrafficSignalsCleared"
+        )
+
+    def create(
+        self,
+        lights: List[Dict[str, Any]],
+        sequences: Optional[List[Dict[str, Any]]] = None,
+        id_base: int = 900,
+    ) -> None:
+        """
+        Create custom signal instances, controllers and sequences in the loaded level.
+
+        Objects merge into the level signals (``core_trafficSignals.setupSignals(data,
+        merge=true, autoRun=true)``) and activate immediately — the same data a level
+        ``signals.json`` holds, applied at runtime. For a light to show and be obeyed
+        it needs a lamp mesh with the matching ``signalInstance`` field (see
+        :func:`beamngpy.tools.procedural_roads.lamp_item`) and its position to sit on a
+        navgraph road.
+
+        Args:
+            lights: One dict per signal: ``name``, ``pos`` (x, y, z on the road),
+                ``direction`` (travel direction dx, dy of the controlled approach),
+                plus either ``type`` (a controller definition from
+                :mod:`beamngpy.tools.procedural_roads`, default ``lightsBasic``) with
+                optional ``durations`` (state name -> seconds), or an explicit
+                ``states`` list of ``{"state", "duration"}`` dicts for a custom cycle.
+            sequences: Optional junction coordination:
+                ``{"name", "phases": [[light, ...], ...]}``; every phase lists the
+                lights that run green while all others hold their red state.
+            id_base: First id for controllers/instances (sequences start at
+                ``id_base + 1000``); choose a range free of the level signal ids.
+
+        Raises:
+            ValueError: If a controller type, state name or sequence reference
+                is unknown, or if the simulator did not register any of the
+                requested lights (an off-navgraph position marks instances
+                invalid and drops them from ``list_instances()``).
+            BNGError: If the simulator fails to execute the creation.
+        """
+        from beamngpy.tools.procedural_roads import build_signals_lua
+
+        self._beamng.control.queue_lua_command(
+            build_signals_lua(lights, sequences or (), id_base), response=True
+        )
+        wanted = {light["name"] for light in lights}
+        missing = sorted(wanted - {inst["name"] for inst in self.list_instances()})
+        if missing:
+            raise ValueError(
+                "Signals were created but the simulator did not register them (marked "
+                "invalid, most likely because their pos is not on a navgraph road): "
+                + ", ".join(missing)
+            )

@@ -2,6 +2,21 @@
 Changelog
 =========
 
+Version 1.37.1
+============
+- Added a procedural road-network toolkit for building roads, markings and traffic lights programmatically:
+
+  - :pydocs:`BeamNGpy.traffic_signals.create <beamngpy.api.beamng.TrafficSignalsApi.create>` merges
+    custom signal instances, controllers (any of the stock definitions or a fully custom state
+    cycle) and junction sequences into the running level, mirroring what a level signals.json holds.
+  - ``beamngpy.tools.procedural_roads`` writes road networks (straight/circle node helpers,
+    lane markings) and signal lamp meshes into the level overlay as level files, so they load
+    with the level and receive navgraph nodes; ``clear_level_content`` removes them again.
+  - Geometry helpers ``yaw_quat`` (mesh facing) and ``vehicle_yaw_quat`` (vehicle spawn facing)
+    encode the engine's quaternion conventions.
+
+
+
 Version 1.37
 ============
 - Added :pydocs:`BeamNGpy.settings.get_physics_frequency <beamngpy.api.beamng.SettingsApi.get_physics_frequency>`,
