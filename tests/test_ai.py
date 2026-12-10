@@ -121,7 +121,6 @@ def ai_sim_scene(beamng) -> Iterator[tuple]:
         pause=True,
     ) as (bng, scenario):
         bng.settings.set_deterministic(60)
-        bng.settings.remove_step_limit()
         yield bng, scenario, ego
 
 
