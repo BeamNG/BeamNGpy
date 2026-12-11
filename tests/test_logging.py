@@ -37,7 +37,7 @@ _VSL_CONFIG = (
     Path(__file__).resolve().parent.parent
     / "examples"
     / "data"
-    / "vsl_signal_config_sensors_example.csv"
+    / "vsl_signal_config_example.csv"
 )
 
 # tech_ground's simple road network, added by tech_core's handler: a loop whose east straight runs
