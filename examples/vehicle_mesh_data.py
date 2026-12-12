@@ -25,23 +25,59 @@ def main():
     bng.ui.hide_hud()
     bng.scenario.start()
 
-    # Get the mesh data for the vehicle.
-    mesh = Mesh("mesh1", bng, vehicle)
+    # Monitor selected JBeam partOrigin groups and their beam endpoint nodes.
+    selected_groups = ["etki_suspension_F", "etki_bumper_F"]
+    mesh = Mesh(
+        "mesh1",
+        bng,
+        vehicle,
+        groups_list=selected_groups,
+        node_mode="endpoints",
+        is_visualised=True,
+    )
+    print(f"Available parts ({len(mesh.parts)}): {sorted(mesh.parts)[:8]} ...")
+    for g in selected_groups:
+        p = mesh.parts[g]
+        print(f"  {g}: {len(p['beams'])} beams, {len(p['nodes'])} nodes")
 
     print("Driving around, polling the mesh data every 5 seconds...")
     vehicle.ai.set_mode("traffic")
     for _ in range(3):
         sleep(5)
-        data = mesh.poll()
-        # Note: there may be other readings in indices > 0, depending on mesh sensor update rates.
-        print("data time: ", data["time"])
-        mesh.mesh_plot()
-        mesh.mass_distribution_plot(data["nodes"])
-        mesh.force_distribution_plot(data["nodes"])
-        mesh.force_direction_plot(data["nodes"])
-        mesh.velocity_distribution_plot(data["nodes"])
-        mesh.velocity_direction_plot(data["nodes"])
+        batch = mesh.poll()
+        if not batch:
+            continue
+        sample = batch[max(batch)]
+        beams, nodes, broken = sample["beams"], sample["nodes"], set(sample["broken"])
+        print(
+            f"received {len(batch)} physics samples; latest time: {sample['time']:.3f}s "
+            f"({len(beams)} monitored beams, {len(broken)} broken, {len(nodes)} nodes)"
+        )
 
+        # Link polled readings to static catalog metadata (mesh.beams / mesh.nodes).
+        if beams:
+            cid, stress = next(iter(beams.items()))
+            b = mesh.beams[cid]
+            print(
+                f"  beam {cid} ({b['node1']} <-> {b['node2']}, parts={b['parts']}, "
+                f"broken={cid in broken}): stress={stress:.1f} N"
+            )
+        if nodes:
+            nid, node = next(iter(nodes.items()))
+            n = mesh.nodes[nid]
+            print(
+                f"  node {nid} ({n['name']}, part={n['part']}): "
+                f"pos={node['pos']}, mass={node['mass']} kg"
+            )
+
+        mesh.mesh_plot()
+        mesh.mass_distribution_plot(nodes)
+        mesh.force_distribution_plot(nodes)
+        mesh.force_direction_plot(nodes)
+        mesh.velocity_distribution_plot(nodes)
+        mesh.velocity_direction_plot(nodes)
+
+    mesh.remove()
     vehicle.ai.set_mode("disabled")
     bng.ui.show_hud()
     input("Press Enter to exit...")
