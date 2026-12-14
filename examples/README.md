@@ -123,6 +123,7 @@ Related helpers on the same AI object: ``drive_in_lane``, ``set_avoid_cars``, ``
 |[Headless Mode Camera Streaming][47]|<ul><li>stream camera images in headless mode (GPU required, no window)</li></ul>|
 |[No-GPU Mode Stats][48]|<ul><li>step the sim in no-GPU mode and plot live position and speed</li></ul>|
 |[Traffic Signals Read Write][49]|<ul><li>read and override traffic signal lamp states and controller durations</li></ul>|
+|[Procedural Roads Traffic Lights][54]|<ul><li>tech_ground - build a signalized junction with traffic lights in one call, then watch and override the lights</li></ul>|
 
 [1]: https://github.com/BeamNG/BeamNGpy/tree/master/tests
 [2]: https://github.com/BeamNG/BeamNGpy/tree/master/examples/modInterface
@@ -173,6 +174,7 @@ Related helpers on the same AI object: ``drive_in_lane``, ``set_avoid_cars``, ``
 [47]: https://github.com/BeamNG/BeamNGpy/blob/master/examples/headless_mode_camera_streaming.ipynb
 [48]: https://github.com/BeamNG/BeamNGpy/blob/master/examples/nogpu_mode_stats.ipynb
 [49]: https://github.com/BeamNG/BeamNGpy/blob/master/examples/traffic_signals_read_write.ipynb
+[54]: https://github.com/BeamNG/BeamNGpy/blob/master/examples/procedural_roads_traffic_lights.py
 [50]: https://github.com/BeamNG/BeamNGpy/blob/master/examples/ai_set_line.py
 [51]: https://github.com/BeamNG/BeamNGpy/blob/master/examples/environment.py
 [52]: https://github.com/BeamNG/BeamNGpy/blob/master/examples/traffic_participants.py

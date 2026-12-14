@@ -14,7 +14,7 @@ Requires BeamNGpy with beamngpy.tools.procedural_roads (dev) and a simulator
 >= v0.40.5. Run (connects to a simulator on localhost:25252, else launches the
 default configured installation):
 
-    python examples/traffic_signals_create.py
+    python examples/procedural_roads_traffic_lights.py
 """
 from __future__ import annotations
 
@@ -55,26 +55,27 @@ def main() -> None:
     )
     print("\nCreated signals:", ", ".join(light["name"] for light in junction.lights))
 
-    # # 2. Watch: the cars lap the ring, queue up at red and release on green
-    # #    entirely on their own, while the live lamp states are printed.
-    # names = {light["name"] for light in junction.lights}
-    # deadline = time.monotonic() + WATCH_SECONDS
-    # while time.monotonic() < deadline:
-    #     states = "  ".join(
-    #         f"{inst['name'].replace('signal_', '')}={inst['state'].replace('TrafficLight', '')}"
-    #         for inst in bng.traffic_signals.list_instances()
-    #         if inst["name"] in names
-    #     )
-    #     print(f" {states}", flush=True)
-    #     time.sleep(3)
+    # 2. Watch: npc_b and npc_c lap the ring on traffic AI; ego stays manual
+    #    (player car). Live lamp states are printed.
+    names = {light["name"] for light in junction.lights}
+    names = {light["name"] for light in junction.lights}
+    deadline = time.monotonic() + WATCH_SECONDS
+    while time.monotonic() < deadline:
+        states = "  ".join(
+            f"{inst['name'].replace('signal_', '')}={inst['state'].replace('TrafficLight', '')}"
+            for inst in bng.traffic_signals.list_instances()
+            if inst["name"] in names
+        )
+        print(f" {states}", flush=True)
+        time.sleep(3)
 
     # 3. Live override: freeze the branch red, watch its queue build up, then
     #    release it back to the automatic sequence.
-    # bng.traffic_signals.set_instance_strict_state(FREEZE_LIGHT, 3)
-    # print(f"\nOverride: {FREEZE_LIGHT} forced RED for {FREEZE_SECONDS} s...", flush=True)
-    # time.sleep(FREEZE_SECONDS)
-    # bng.traffic_signals.set_instance_strict_state(FREEZE_LIGHT, None)
-    # print("Override cleared; back to the automatic sequence.", flush=True)
+    bng.traffic_signals.set_instance_strict_state(FREEZE_LIGHT, 3)
+    print(f"\nOverride: {FREEZE_LIGHT} forced RED for {FREEZE_SECONDS} s...", flush=True)
+    time.sleep(FREEZE_SECONDS)
+    bng.traffic_signals.set_instance_strict_state(FREEZE_LIGHT, None)
+    print("Override cleared; back to the automatic sequence.", flush=True)
 
     # 4. The only break: Enter exits, deleting the junction (overlay files and
     #    signal logic) and closing the simulator we launched.
