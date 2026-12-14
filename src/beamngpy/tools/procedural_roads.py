@@ -16,7 +16,7 @@ controllers and sequences merge into the running level via
 :func:`beamngpy.TrafficSignalsApi.create` / :func:`build_signals_lua`.
 
 Not technical? :func:`signalized_junction` is the one-call entry point: a
-preset signalized junction with AI cars, start to finish. Everything below it
+preset signalized junction with AI vehicles, start to finish. Everything below it
 is the building blocks it uses, exposed for custom networks.
 
 Key constraints (enforced by the engine, documented here so callers fail fast):
@@ -412,7 +412,7 @@ def clear_level_content(bng: BeamNGpy, level: str, group: str = "RoadNetwork") -
 
 # ---------------------------------------------------------------- one-call API
 # The friendly front door: plain numbers in (where, how big, how long each
-# colour lasts, which cars), junction in the simulator out. Everything above
+# colour lasts, which vehicles), junction in the simulator out. Everything above
 # stays available for hand-built networks.
 
 JUNCTION_LAYOUTS = ("t_junction", "crossroads", "ring_junction")
@@ -424,7 +424,7 @@ Junction = namedtuple("Junction", ["scenario", "vehicles", "lights"])
 
 def junction_layout(layout="t_junction", center=(0.0, 0.0), arm=120.0, ring_radius=60.0,
                     road_width=10.0, centre_lines=True, green=10.0, yellow=3.0, red=2.0):
-    """Preset network, lamps, signal timing and car poses as ready-to-use entries.
+    """Preset network, lamps, signal timing and vehicle poses as ready-to-use entries.
 
     Arms radiate from `center` and share their junction node (required for AI
     pathfinding). Each arm gets a signal 15 m before the junction facing its
@@ -445,7 +445,7 @@ def junction_layout(layout="t_junction", center=(0.0, 0.0), arm=120.0, ring_radi
     items, lights, poses = [], [], []
 
     if layout == "ring_junction":
-        # Ring with a signalized branch road on its east side: AI cars keep
+        # Ring with a signalized branch road on its east side: AI vehicles keep
         # lapping the ring and stop at the junction lights. The branch shares
         # the ring's own start node at (cx + radius, cy); a shared node is a
         # traversable junction, a mid-way crossing is not.
@@ -513,15 +513,15 @@ def junction_layout(layout="t_junction", center=(0.0, 0.0), arm=120.0, ring_radi
 def signalized_junction(bng, level="tech_ground", *, layout="t_junction",
                         center=(0.0, 0.0), arm=120.0, ring_radius=60.0, road_width=10.0,
                         centre_lines=True, green=10.0, yellow=3.0, red=2.0,
-                        cars=(("ego_vehicle", "etk800"), ("driver_a", "pickup"),
-                              ("driver_b", "suv_netker")),
+                        vehicles=(("ego_vehicle", "etk800"), ("driver_a", "pickup"),
+                                  ("driver_b", "suv_netker")),
                         scenario_name="signalized_junction", drive=True):
     """Build a working signalised junction in one call.
 
     Writes the preset roads and lamps into the level overlay, creates a
-    scenario with the cars queued on the arms, loads and starts it (the load
+    scenario with the vehicles queued on the arms, loads and starts it (the load
     activates the roads), then creates the signal logic in the running level.
-    With ``drive=True`` the cars get traffic AI and obey the new lights.
+    With ``drive=True`` the vehicles get traffic AI and obey the new lights.
 
     Args:
         layout: ``"ring_junction"``, ``"t_junction"`` or ``"crossroads"`` (see
@@ -530,9 +530,9 @@ def signalized_junction(bng, level="tech_ground", *, layout="t_junction",
         arm: Metres from junction centre to each road end.
         ring_radius: Ring radius for the ``ring_junction`` layout.
         green/yellow/red: Seconds per colour, shared by every signal.
-        cars: ``(vid, model)`` pairs queued on the arms (first car per arm,
-            then 18 m further out); ignored when ``cars=()``.
-        drive: Hand the cars to the traffic system after start.
+        vehicles: ``(vid, model)`` pairs queued on the arms (first vehicle per arm,
+            then 18 m further out); ignored when ``vehicles=()``.
+        drive: Hand the vehicles to the traffic system after start.
 
     Returns:
         ``Junction(scenario, vehicles, lights)`` -- for :func:`bng.scenario.restart`,
@@ -541,7 +541,7 @@ def signalized_junction(bng, level="tech_ground", *, layout="t_junction",
 
     Example::
 
-        junction = signalized_junction(bng)  # default T-junction, three AI cars
+        junction = signalized_junction(bng)  # default T-junction, three AI vehicles
     """
     from beamngpy import Scenario, Vehicle
 
@@ -550,8 +550,8 @@ def signalized_junction(bng, level="tech_ground", *, layout="t_junction",
         centre_lines=centre_lines, green=green, yellow=yellow, red=red)
     add_level_content(bng, level, items)
     scenario = Scenario(level, scenario_name, description=f"{layout} built by procedural_roads")
-    vehicles = []
-    for i, spec in enumerate(cars):
+    spawned = []
+    for i, spec in enumerate(vehicles):
         vid, model = spec[0], spec[1]
         plate = spec[2] if len(spec) > 2 else None
         pose = poses[i % len(poses)]
@@ -561,7 +561,7 @@ def signalized_junction(bng, level="tech_ground", *, layout="t_junction",
         veh = Vehicle(vid, model=model, license=plate)
         scenario.add_vehicle(veh, pos=pos, rot_quat=vehicle_yaw_quat(*pose["direction"]),
                              safe_spawn=True)
-        vehicles.append(veh)
+        spawned.append(veh)
     scenario.make(bng)
     # the level reload activates the new roads and lamps
     bng.scenario.load(scenario, precompile_shaders=False)
@@ -569,14 +569,14 @@ def signalized_junction(bng, level="tech_ground", *, layout="t_junction",
     bng.control.resume()
     if lights:
         bng.traffic_signals.create(lights, sequences)
-    if drive and vehicles:
-        bng.traffic.start(vehicles)  # cars now stop at red and go on green
-    return Junction(scenario=scenario, vehicles=vehicles, lights=lights)
+    if drive and spawned:
+        bng.traffic.start(spawned)  # vehicles now stop at red and go on green
+    return Junction(scenario=scenario, vehicles=spawned, lights=lights)
 
 
 def remove_junction(bng, level="tech_ground"):
     """Delete overlay content written by :func:`signalized_junction` /
-    :func:`add_level_content` and unload the signal logic (spawned cars of that
+    :func:`add_level_content` and unload the signal logic (spawned vehicles of that
     scenario stay until the next level load)."""
     clear_level_content(bng, level)
     bng.control.queue_lua_command("core_trafficSignals.setupSignals(nil)", response=True)
