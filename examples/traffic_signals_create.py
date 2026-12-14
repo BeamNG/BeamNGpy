@@ -22,7 +22,7 @@ import time
 import warnings
 
 from beamngpy import BeamNGpy, set_up_simple_logging
-from beamngpy.tools import procedural_roads as pr
+from beamngpy.tools import procedural_roads 
 
 # silence BeamNGpy-internal socket/log-handle ResourceWarnings (harmless)
 warnings.filterwarnings("ignore", category=ResourceWarning)
@@ -50,7 +50,7 @@ def main() -> None:
     # 1. One call: ring + branch roads, centre lines, lamps, signal logic,
     #    scenario and AI cars. The scenario load activates the generated
     #    roads, so the signals bind to them right away.
-    junction = pr.signalized_junction(
+    junction = procedural_roads.signalized_junction(
         bng, LEVEL, layout=LAYOUT, center=CENTER, cars=CARS, **TIMINGS
     )
     print("\nCreated signals:", ", ".join(light["name"] for light in junction.lights))
@@ -80,7 +80,7 @@ def main() -> None:
     #    signal logic) and closing the simulator we launched.
     input("Press Enter to exit...")
     try:
-        pr.remove_junction(bng, LEVEL)
+        procedural_roads.remove_junction(bng, LEVEL)
     except Exception:
         print("cleanup failed; leftover files under <userpath>/levels/" + LEVEL + "/main/MissionGroup/")
     bng.quit_on_close = bng.process is not None  # only close a simulator we launched
