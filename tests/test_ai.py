@@ -56,7 +56,6 @@ def test_offline_path_loading_and_manual_json(tmp_path: Path):
     assert rec.vehicle_model == "vivace"
     assert rec.start_delay == 1.25
     assert rec.time_offset == 0.5
-    assert rec.samples is not None and len(rec.samples) == 1
 
     # Hand-authored {"path": [...]} without "t" (speed limit or plain XYZ) loads as DrivePath
     vl_file = tmp_path / "manual_vl.json"
@@ -262,10 +261,10 @@ def test_drive_path_unpack_delay_and_vfs_race_json(ai_sim_scene, tmp_path: Path)
     assert len(r_pos) == 3 and len(r_rot) == 4
 
 
-def test_trajectory_recording_and_sanitized_state(ai_sim_scene, tmp_path: Path):
+def test_time_recording_and_sanitized_state(ai_sim_scene, tmp_path: Path):
     bng, _scenario, ego = ai_sim_scene
 
-    ego.ai.start_recording(mode="trajectory")
+    ego.ai.start_recording(mode="time")
     ego.control(throttle=0.5, steering=0.0, brake=0.0)
     bng.control.step(120, wait=True)
     ego.control(throttle=0.0, steering=0.0, brake=0.6)
@@ -275,7 +274,6 @@ def test_trajectory_recording_and_sanitized_state(ai_sim_scene, tmp_path: Path):
     rec = ego.ai.stop_recording(out_track)
     assert out_track.is_file()
     assert isinstance(rec, ScriptRecording)
-    assert rec.samples is not None and len(rec.samples) > 5
 
     restart_vehicles(bng, ego)
     ego.sensors.poll()

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 SpeedMode = Literal["limit", "set", "legal", "off"]
 RoamMode = Literal["traffic", "span", "random"]
-RecordMode = Literal["time", "speed", "trajectory"]
+RecordMode = Literal["time", "speed"]
 ResetMode = Literal["always", "start_only", "never"]
 
 
@@ -59,7 +59,7 @@ class DrivePathNode:
 @dataclass
 class AIPath:
     """
-    Base class for vehicle AI routes, world-space drive paths, and script/trajectory recordings.
+    Base class for vehicle AI routes, world-space drive paths, and ScriptAI recordings.
 
     Args:
         name: Human-readable path or spline name. Defaults to ``""``.
@@ -131,7 +131,7 @@ class AIPath:
                 GE-evaluated formats. Defaults to ``None``.
 
         Returns:
-            Mapping from path/spline/trajectory name to the corresponding :class:`AIPath`.
+            Mapping from path, spline, or recording name to the corresponding :class:`AIPath`.
         """
         from ._loaders import _parse_all_ai_paths, _read_ai_data
 
@@ -236,11 +236,10 @@ class DrivePath(_PlannerPath):
 @dataclass
 class ScriptRecording(AIPath):
     """
-    Timestamped ScriptAI or 20 Hz trajectory recording replayed by BeamNG's ``scriptai`` follower.
+    Timestamped ScriptAI recording replayed by BeamNG's ``scriptai`` follower.
 
     Args:
         nodes: List of timestamped node dicts with ``x``, ``y``, ``z``, ``t`` (and optional ``dir``/``up``).
-        samples: Optional 20 Hz trajectory physics/input samples recorded by Script AI Manager.
         start_delay: Delay in seconds before replay begins. Defaults to ``0.0``.
         time_offset: Starting timestamp offset into the recording in seconds. Defaults to ``0.0``.
         runs: Number of times to replay the recording (``-1`` for infinite loop). Defaults to ``1``.
@@ -254,7 +253,6 @@ class ScriptRecording(AIPath):
     """
 
     nodes: list[dict[str, Any]]
-    samples: list[list[float]] | None = None
     start_delay: float = 0.0
     time_offset: float = 0.0
     runs: int = 1

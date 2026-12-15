@@ -1,7 +1,7 @@
 """
 World Editor / ScriptAI recording, loading, and replay example using ``AIPath`` and ``vehicle.ai.drive``:
 
-* ``vehicle.ai.start_recording`` / ``stop_recording`` — record time (``t``), speed (``v``), or 20 Hz trajectory paths
+* ``vehicle.ai.start_recording`` / ``stop_recording`` — record time-based (``t``) or speed-based (``v``) paths
 * ``AIPath.load`` — load World Editor or manually authored ``{"path": [...]}`` JSON files (exposing ``spawn_pose``)
 * ``vehicle.ai.drive`` — polymorphic execution for both ``ScriptRecording`` and ``DrivePath``
 
@@ -44,7 +44,7 @@ def main():
     bng.scenario.load(scenario)
     bng.scenario.start()
 
-    # mode="time" writes timestamped ``t`` nodes; "speed" writes ``v`` nodes; "trajectory" adds 20 Hz samples
+    # mode="time" writes timestamped ``t`` nodes; "speed" writes ``v`` nodes
     recording_name = "script_ai_record_import_replay.json"
     vehicle.ai.start_recording(mode="time")
     vehicle.control(throttle=0.3, steering=0.0, brake=0.0)

@@ -17,7 +17,7 @@ _RESET_MODE_MAP = {"always": "alwaysReset", "start_only": "startReset", "never":
 
 class AIApi(VehicleApi):
     """
-    An API class gathering vehicle AI planner and trajectory replay functionality.
+    An API class gathering vehicle AI planner and ScriptAI replay functionality.
 
     Args:
         vehicle: An instance of a vehicle object.
@@ -165,14 +165,14 @@ class AIApi(VehicleApi):
 
         if overrides:
             valid_fields = {f.name for f in fields(path) if not f.name.startswith("_")} - {
-                "nodes", "waypoints", "samples", "name", "map_name", "vehicle_model",
+                "nodes", "waypoints", "name", "map_name", "vehicle_model",
             }
             for k in overrides:
                 if k not in valid_fields:
                     if isinstance(path, ScriptRecording):
                         raise BNGValueError(
                             f"Override '{k}' is not supported by ScriptRecording "
-                            "(time/trajectory replay uses `scriptai`, which does not run obstacle avoidance or planner speed rules; "
+                            "(time-based replay uses `scriptai`, which does not run obstacle avoidance or planner speed rules; "
                             f"valid overrides: {sorted(valid_fields)})."
                         )
                     raise BNGValueError(f"Override '{k}' is not supported by {type(path).__name__}; valid overrides: {sorted(valid_fields)}.")
@@ -218,8 +218,6 @@ class AIApi(VehicleApi):
                 "startDelay": float(path.start_delay), "timeOffset": float(path.time_offset),
                 "runs": int(path.runs), "loopType": _RESET_MODE_MAP[path.reset_mode],
             }
-            if path.samples:
-                data["samples"] = path.samples
             if path.external_force is not None:
                 data["externalForce"] = bool(path.external_force)
             self._send(data).ack("ScriptReplayStarted")
@@ -258,7 +256,6 @@ class AIApi(VehicleApi):
             mode: Recording mode:
                 * ``"time"``: Records timestamped nodes (``t`` in seconds).
                 * ``"speed"``: Records velocity-based nodes (``v`` in m/s).
-                * ``"trajectory"``: Records timestamped nodes plus 20 Hz physics/input samples.
                 Passing a ``bool`` is deprecated and maps to ``record_speed``. Defaults to ``"time"``.
             record_speed: Deprecated boolean alias for ``mode="speed"`` (True) or ``mode="time"`` (False).
         """
@@ -297,13 +294,12 @@ class AIApi(VehicleApi):
                 req["filename"] = str(filename)
         rec = self._send(req).recv("AiRecordingStopped")["data"]
         nodes = rec.get("path") or []
-        samples = rec.get("samples") or None
         if host_target is not None:
             payload = {"version": 3, "recording": rec} if str(host_target).endswith(".track.json") else rec
             host_target.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         if self._rec_mode == "speed" or (nodes and "v" in nodes[0]):
             return DrivePath(nodes=nodes, cling=False)
-        return ScriptRecording(nodes=nodes, samples=samples)
+        return ScriptRecording(nodes=nodes)
 
     # --- Legacy methods (deprecated, will be removed in a future release) ---
 

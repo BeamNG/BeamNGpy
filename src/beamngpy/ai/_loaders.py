@@ -78,14 +78,14 @@ def _read_ai_data(filepath: Path, bng: BeamNGpy | None) -> dict[str, Any]:
 
 def _build_script_or_drive_path(
     nodes: list[dict[str, Any]], *, name: str = "", map_name: str | None = None,
-    samples: list[list[float]] | None = None, start_delay: float = 0.0, time_offset: float = 0.0,
+    start_delay: float = 0.0, time_offset: float = 0.0,
     external_force: bool | None = None, vehicle_model: str | None = None,
 ) -> DrivePath | ScriptRecording:
     pose = _pose_from_nodes(nodes)
     if nodes and "t" not in nodes[0]:
         return DrivePath(nodes=nodes, cling=False, delay=float(start_delay or 0.0), name=name, map_name=map_name, _spawn_pose=pose)
     return ScriptRecording(
-        nodes=nodes, samples=samples, start_delay=float(start_delay or 0.0), time_offset=float(time_offset or 0.0),
+        nodes=nodes, start_delay=float(start_delay or 0.0), time_offset=float(time_offset or 0.0),
         external_force=external_force, vehicle_model=vehicle_model, name=name, map_name=map_name, _spawn_pose=pose,
     )
 
@@ -129,7 +129,7 @@ def _parse_all_ai_paths(data: dict[str, Any], filepath: Path, bng: BeamNGpy | No
         rec = data["recording"]
         return {
             stem: _build_script_or_drive_path(
-                rec.get("path") or [], name=stem, map_name=data.get("levelName"), samples=rec.get("samples"),
+                rec.get("path") or [], name=stem, map_name=data.get("levelName"),
                 start_delay=data.get("startDelay") or 0.0, time_offset=data.get("timeOffset") or 0.0,
                 external_force=rec.get("externalForce"), vehicle_model=data.get("vehicle"),
             )
