@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import math
-from logging import DEBUG, getLogger
-from typing import TYPE_CHECKING
+from collections.abc import Iterable
+from logging import getLogger
+from typing import TYPE_CHECKING, Any
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -22,18 +23,27 @@ __all__ = ["Mesh"]
 
 class Mesh(CommBase):
     """
-    An automated 'sensor' to retrieve mesh data in real time.
+    An automated sensor to retrieve vehicle JBeam mesh stress and node kinematics at physics rate.
+    Static JBeam metadata is fetched once on creation into:
+
+    - ``self.nodes``: ``{nid: {'name': str, 'part': str}}``
+    - ``self.beams``: ``{cid: {'id1': int, 'id2': int, 'node1': str, 'node2': str, 'name': str, 'parts': tuple[str, ...]}}``
+    - ``self.parts``: ``{part_name: {'nodes': list[int], 'beams': list[int]}}``
 
     Args:
         name: A unique name for this mesh sensor.
         bng: The BeamNGpy instance, with which to communicate to the simulation.
         vehicle: The vehicle to which this sensor should be attached. Note: a vehicle must be provided for the mesh sensor.
-        gfx_update_time: The gfx-step time which should pass between sensor reading updates to the user, in seconds.
-        groups_list: A list of mesh groups which are to be considered. Optional.  If empty, we include all mesh nodes/beams.
-        is_track_beams: A flag which indicates if we should keep updating the beam to node maps. This will track broken beams over time, but is slower.
+        gfx_update_time: The gfx-step time which should pass between sensor reading updates to the user, in seconds. Negative disables automatic updates.
+        physics_update_time: The physics-step sampling period, in seconds.
+        is_send_immediately: If True, ``poll()`` queries the latest single physics sample directly from VLUA; if False, returns 0-indexed batches from GE Lua.
+        groups_list: A list of JBeam ``partOrigin`` group names to monitor. Optional. If empty (and no other beam selectors are set), all mesh nodes/beams are included.
+        beam_cids: Optional 0-based beam ``cid`` indices to monitor.
+        beam_nodes: Optional pairs of JBeam node names ``(node1, node2)`` identifying beams to monitor.
+        beam_names: Optional substring filters matched against JBeam beam ``name`` or ``tag``.
+        node_mode: Node sampling mode: ``'all'``, ``'endpoints'``, or ``'none'`` (beams only).
+        is_visualised: Whether monitored beams are highlighted on the vehicle in-simulation.
     """
-
-    DATA_KEYS = dict(pos=0, force=1, vel=2, mass=3, partOrigin=4)
 
     def __init__(
         self,
@@ -42,182 +52,176 @@ class Mesh(CommBase):
         vehicle: Vehicle,
         gfx_update_time: float = 0.0,
         physics_update_time: float = 0.015,
-        groups_list=[],
-        is_track_beams=True,
+        is_send_immediately: bool = False,
+        groups_list: Iterable[str] | None = None,
+        beam_cids: Iterable[int] | None = None,
+        beam_nodes: Iterable[tuple[str, str] | list[str]] | None = None,
+        beam_names: Iterable[str] | None = None,
+        node_mode: str = "all",
+        is_visualised: bool = False,
     ):
         super().__init__(bng, vehicle)
 
         self.logger = getLogger(f"{LOGGER_ID}.Mesh")
-        self.logger.setLevel(DEBUG)
 
-        # BeamNG properties.
         self.name = name
         self.vehicle = vehicle
         self.vid = vehicle.vid
+        self.is_send_immediately = is_send_immediately
+        self.node_mode = node_mode
 
-        self.is_track_beams = is_track_beams
+        self.node_positions: dict[int, StrDict] = {}
+        self._monitored_beam_cids: set[int] | None = None
+        self._latest_broken: set[int] = set()
+        self._load_catalog()
 
-        # Mesh group properties (which parts of mesh to include, if used).
-        # We populate a Boolean dictionary of all groups to be included, for fast lookup.
-        self.groups = {}
-        for g in groups_list:
-            self.groups[g] = True
-        self.is_full_mesh = len(groups_list) == 0
+        self.send_ack_ge(
+            "OpenMesh",
+            ack="OpenedMesh",
+            name=name,
+            vid=self.vid,
+            GFXUpdateTime=gfx_update_time,
+            physicsUpdateTime=physics_update_time,
+            isSendImmediately=is_send_immediately,
+            partOrigins=list(groups_list or ()),
+            beamCids=[int(c) for c in (beam_cids or ())],
+            beamNodes=[[str(p[0]), str(p[1])] for p in (beam_nodes or ())],
+            beamNames=[str(n) for n in (beam_names or ())],
+            nodeMode=node_mode,
+            isVisualised=is_visualised,
+        )
+        self.logger.info(f'Opened Mesh sensor: "{name}"')
 
-        # Create and initialise this sensor in the simulation.
-        self._open_mesh(name, vehicle, gfx_update_time, physics_update_time)
+        self.sensor_id = int(self.send_recv_ge("GetMeshId", name=self.name)["data"])
+        self.logger.debug(f"Mesh - sensor created: {self.name}")
 
-        # Fetch the unique Id number (in the simulator) for this mesh sensor. We will need this later.
-        self.sensorId = self._get_mesh_id()
+    def _load_catalog(self) -> None:
+        catalog = self.send_recv_veh("GetMeshCatalog")["data"]
+        parts: dict[str, dict[str, list[int]]] = {
+            p[0]: {"nodes": [], "beams": []} for p in catalog["parts"]
+        }
+        nodes: dict[int, StrDict] = {}
+        for nid, (name, part) in self._as_int_dict(catalog["nodes"]).items():
+            nodes[nid] = {"name": name, "part": part}
+            parts[part]["nodes"].append(nid)
 
-        # Node/Beam relevance mapping properties. These maps are computed once for efficiency in all later iterations of polling this sensor.
-        self.is_node_relevance_map_computed = False
-        self.node_relevance_map = {}
-        self.is_beam_relevance_map_computed = False
-        self.beam_relevance_map = {}
+        beams: dict[int, StrDict] = {}
+        for cid, (id1, id2, name, origin) in self._as_int_dict(catalog["beams"]).items():
+            i1, i2 = int(id1), int(id2)
+            n1 = nodes.get(i1) or {"name": "", "part": ""}
+            n2 = nodes.get(i2) or {"name": "", "part": ""}
+            beam_parts = tuple(dict.fromkeys(p for p in (origin, n1["part"], n2["part"]) if p))
+            beams[cid] = {
+                "id1": i1,
+                "id2": i2,
+                "node1": n1["name"],
+                "node2": n2["name"],
+                "name": name,
+                "parts": beam_parts,
+            }
+            for part in beam_parts or ("",):
+                parts[part]["beams"].append(cid)
 
-        # Mesh related properties.
-        self.raw_data = {}
-        self.node_positions = {}
+        self.parts, self.nodes, self.beams = parts, nodes, beams
 
-        # Populate the list of beams for this sensor.
-        self.beams = self._get_active_beams()
+    @staticmethod
+    def _as_int_dict(raw: Any) -> dict[int, Any]:
+        if not raw:
+            return {}
+        if isinstance(raw, list):
+            return {i: v for i, v in enumerate(raw, 1)}
+        return {int(k): v for k, v in raw.items()}
 
-        self.logger.debug("Mesh - sensor created: " f"{self.name}")
+    @classmethod
+    def _normalize_sample(cls, sample: Any) -> StrDict:
+        if not isinstance(sample, dict) or "time" not in sample:
+            return {}
+        raw_broken = sample.get("broken")
+        broken = (
+            [int(v) for _, v in sorted(cls._as_int_dict(raw_broken).items())]
+            if isinstance(raw_broken, dict)
+            else [int(v) for v in (raw_broken or ())]
+        )
+        return {
+            "time": sample["time"],
+            "nodes": {
+                nid: {"pos": v[0], "force": v[1], "vel": v[2], "mass": v[3]}
+                for nid, v in cls._as_int_dict(sample.get("nodes")).items()
+            },
+            "beams": cls._as_int_dict(sample.get("beams")),
+            "broken": broken,
+        }
 
-    def _is_node_relevant(self, v):
-        """
-        Determines whether a given node is in one of the selected mesh groups, or not.
+    @classmethod
+    def _normalize_batch(cls, raw: Any) -> dict[int, StrDict]:
+        return {
+            idx: norm
+            for idx, sample in sorted(cls._as_int_dict(raw).items())
+            if (norm := cls._normalize_sample(sample))
+        }
 
-        Args:
-            v (dict): A node instance (from the simulator).
-
-        Returns:
-            True if the node is in one of the selected mesh groups, otherwise false
-        """
-        if len(v) <= Mesh.DATA_KEYS["partOrigin"]:
-            return False
-        return v[Mesh.DATA_KEYS["partOrigin"]] in self.groups
-
-    def _is_beam_relevant(self, b0, b1):
-        """
-        Determines whether a given beam is connected to one of the selected mesh groups, or not.
-        If the node at only one end of the beam is within a mesh group, we do not include this as being relevant.
-
-        Args:
-            b0 (int): The index of the beams first node (in the node list).
-            b1 (int): The index of the beams second node (in the node list).
-
-        Returns:
-            True if the beam is in one of the selected mesh groups, otherwise false
-        """
-        return self._is_node_relevant(
-            self.raw_data["nodes"][b0]
-        ) and self._is_node_relevant(self.raw_data["nodes"][b1])
-
-    def _get_active_beams(self):
-        """
-        Gets the latest collection beams and updates the class state with them.
-        """
-
-        # If we are not tracking beams, then we only need to compute the beam structures once, so leave immediately if it has been done in that case.
-        if self.is_track_beams == False and self.is_beam_relevance_map_computed == True:
-            return
-
-        beam_data = self.send_recv_ge("GetBeamData", vid=self.vid)["data"]
-        self.beams = {}
-
-        if self.is_beam_relevance_map_computed == True:
-            for key, value in beam_data.items():
-                # We do not include any irrelevent beams or broken beams.
-                if key not in self.beam_relevance_map or int(value[3]) == 5:
-                    continue
-                b0, b1, b2 = int(value[0]), int(value[1]), int(value[2])
-                self.beams[int(key)] = [b0, b1, b2]
-            return
-
-        if "nodes" not in self.raw_data:
-            return
-
-        # We have not yet computed the beam relevance map, so compute it now. We only need to do this once.
-        self.beam_relevance_map = {}
-        for key, value in beam_data.items():
-            # We do not include any broken beams.
-            if int(value[3]) == 5:
-                continue
-            b0, b1, b2 = int(value[0]), int(value[1]), int(value[2])
-            # We do not include beams which are not requested.
-            if self.is_full_mesh == True or self._is_beam_relevant(b0, b1) == True:
-                self.beams[int(key)] = [b0, b1, b2]
-                self.beam_relevance_map[key] = True
-        self.is_beam_relevance_map_computed = True
+    def _update_state_from_sample(self, sample: StrDict) -> None:
+        self.node_positions = sample["nodes"]
+        self._monitored_beam_cids = set(sample["beams"].keys())
+        self._latest_broken = set(sample["broken"])
 
     def remove(self) -> None:
         """
         Removes this sensor from the simulation.
         """
-        self._close_mesh()
-        self.logger.debug("Mesh - sensor removed: " f"{self.name}")
+        self.send_ack_ge("CloseMesh", ack="ClosedMesh", name=self.name, vid=self.vid)
+        self.logger.info(f'Closed Mesh sensor: "{self.name}"')
 
-    def poll(self) -> StrDict:
+    def poll(self) -> dict[int | str, Any]:
         """
         Gets the most-recent readings for this sensor.
         Note: if this sensor was created with a negative update rate, then there may have been no readings taken.
 
         Returns:
-            A dictionary containing the sensor readings data.
+            When ``is_send_immediately=False`` (default), a 0-indexed dictionary of physics samples
+            ``{0: sample, 1: sample, ...}`` ordered oldest-to-newest (or ``{}`` if no new samples are available).
+            When ``is_send_immediately=True``, a single ``sample`` dictionary (or ``{}``).
+
+            Each ``sample`` dictionary has the following structure:
+
+            - ``'time'`` (``float``): Simulation time of the sample, in seconds.
+            - ``'beams'`` (``dict[int, float]``): Map of monitored beam ``cid`` to axial stress (``{cid: stress}``), in Newtons.
+            - ``'broken'`` (``list[int]``): Monitored beam ``cid`` indices broken at this physics sample (``[]`` when all are intact).
+            - ``'nodes'`` (``dict[int, dict]``): Map of monitored node ``cid`` to a dictionary (``{nid: {'pos', 'force', 'vel', 'mass'}}``) with:
+
+              - ``'pos'`` (``{'x': float, 'y': float, 'z': float}``): Node position relative to the vehicle, in meters.
+              - ``'force'`` (``{'x': float, 'y': float, 'z': float}``): Force vector acting on the node, in Newtons.
+              - ``'vel'`` (``{'x': float, 'y': float, 'z': float}``): Velocity vector of the node, in m/s.
+              - ``'mass'`` (``float``): Node mass, in kg.
         """
-
-        # Send and receive a request for readings data from this sensor.
-        self.raw_data = self._poll_mesh_VE()
-        if len(self.raw_data) == 0:
-            return {}
-
-        # Convert dict indices to int.
-        self.node_positions = {}
-
-        if self.is_node_relevance_map_computed == True:
-            for k in self.node_relevance_map.keys():
-                self.node_positions[k] = self.raw_data["nodes"][k]
+        if self.is_send_immediately:
+            raw = self.send_recv_veh(
+                "PollMeshVE", name=self.name, sensorId=self.sensor_id
+            )["data"]
+            result: dict[int | str, Any] = self._normalize_sample(raw)
+            latest = result
         else:
-            # The node relevance map has not been computed, so compute it now.  This only needs to be computed once.
-            self.node_relevance_map = {}
-            if self.is_full_mesh == True:
-                for k, v in self.raw_data["nodes"].items():
-                    key = int(k)
-                    self.node_positions[key] = v
-                    self.node_relevance_map[key] = True
-            else:
-                for k, v in self.raw_data["nodes"].items():
-                    # Only include beams which are requested.
-                    if self._is_node_relevant(v) == True:
-                        key = int(k)
-                        self.node_positions[key] = v
-                        self.node_relevance_map[key] = True
-            self.is_node_relevance_map_computed = True
-
-        # Get the latest beams from the simulator.
-        self._get_active_beams()
-
-        self.logger.debug(
-            "Mesh - sensor readings received from simulation: " f"{self.name}"
-        )
-        return self.raw_data
+            result = self._normalize_batch(
+                self.send_recv_ge("PollMeshGE", name=self.name)["data"]
+            )
+            latest = result[max(result)] if result else {}
+        if result:
+            self._update_state_from_sample(latest)
+            self.logger.debug(f"Mesh - readings received: {self.name}")
+        return result
 
     def send_ad_hoc_poll_request(self) -> int:
         """
         Sends an ad-hoc polling request to the simulator. This will be executed by the simulator immediately, but will take time to process, so the
-        result can be queried after some time has passed. To check if it has been processed, we first call the is_ad_hoc_poll_request_ready() function,
-        then call the collect_ad_hoc_poll_request() function to retrieve the sensor reading.
+        result can be queried after some time has passed. To check if it has been processed, we first call the ``is_ad_hoc_poll_request_ready()`` function,
+        then call the ``collect_ad_hoc_poll_request()`` function to retrieve the sensor reading.
 
         Returns:
             A unique Id number for the ad-hoc request.
         """
-        self.logger.debug("Mesh - ad-hoc polling request sent: " f"{self.name}")
+        self.logger.debug(f"Mesh - ad-hoc polling request sent: {self.name}")
         return int(
-            self.send_recv_ge(
-                "SendAdHocRequestMesh", name=self.name, vid=self.vehicle.vid
-            )["data"]
+            self.send_recv_ge("SendAdHocRequestMesh", name=self.name, vid=self.vid)["data"]
         )
 
     def is_ad_hoc_poll_request_ready(self, request_id: int) -> bool:
@@ -230,14 +234,12 @@ class Mesh(CommBase):
         Returns:
             A flag which indicates if the ad-hoc polling request is complete.
         """
-        self.logger.debug(
-            "Mesh - ad-hoc polling request checked for completion: " f"{self.name}"
+        self.logger.debug(f"Mesh - ad-hoc polling request checked: {self.name}")
+        return bool(
+            self.send_recv_ge("IsAdHocPollRequestReadyMesh", requestId=request_id)["data"]
         )
-        return self.send_recv_ge("IsAdHocPollRequestReadyMesh", requestId=request_id)[
-            "data"
-        ]
 
-    def collect_ad_hoc_poll_request(self, request_id: int) -> StrDict:
+    def collect_ad_hoc_poll_request(self, request_id: int) -> dict[int, StrDict]:
         """
         Collects a previously-issued ad-hoc polling request, if it has been processed.
 
@@ -245,18 +247,22 @@ class Mesh(CommBase):
             request_id: The unique Id number of the ad-hoc request. This was returned from the simulator upon sending the ad-hoc polling request.
 
         Returns:
-            The readings data.
+            A 0-indexed dictionary of physics samples in the same format as ``poll()`` in batched mode.
         """
-        readings = self.send_recv_ge(
-            "CollectAdHocPollRequestMesh", requestId=request_id
-        )["data"]
-        self.logger.debug(
-            "Mesh - ad-hoc polling request returned and processed: " f"{self.name}"
-        )
-        return readings
+        raw = self.send_recv_ge("CollectAdHocPollRequestMesh", requestId=request_id)["data"]
+        batch = self._normalize_batch(raw)
+        if batch:
+            self._update_state_from_sample(batch[max(batch)])
+        self.logger.debug(f"Mesh - ad-hoc polling request collected: {self.name}")
+        return batch
 
     def get_requested_update_time(self) -> float:
-        """Gets the current requested update time for this sensor."""
+        """
+        Gets the current requested graphics-step update time for this sensor.
+
+        Returns:
+            The current requested update time, in seconds.
+        """
         return float(
             self.send_recv_ge("GetMeshRequestedUpdateTime", name=self.name)["data"]
         )
@@ -266,364 +272,203 @@ class Mesh(CommBase):
         Sets the current 'requested update time' value for this sensor.
 
         Args:
-            requested_update_time: The new requested update time.
+            requested_update_time: The new requested graphics-step update time, in seconds.
         """
         self.send_ack_ge(
             "SetMeshRequestedUpdateTime",
             ack="CompletedSetMeshRequestedUpdateTime",
             name=self.name,
-            vid=self.vehicle.vid,
+            vid=self.vid,
             GFXUpdateTime=requested_update_time,
         )
 
-    def _get_mesh_id(self) -> int:
-        return int(self.send_recv_ge("GetMeshId", name=self.name)["data"])
+    def get_is_visualised(self) -> bool:
+        """
+        Gets whether monitored beams are currently visualised on the vehicle in-simulation.
 
-    def _open_mesh(
-        self,
-        name: str,
-        vehicle: Vehicle,
-        gfx_update_time: float,
-        physics_update_time: float,
-    ) -> None:
+        Returns:
+            True if beam visualisation is enabled, False otherwise.
+        """
+        return bool(self.send_recv_ge("GetMeshIsVisualised", name=self.name)["data"])
+
+    def set_is_visualised(self, is_visualised: bool) -> None:
+        """
+        Sets whether monitored beams are visualised on the vehicle in-simulation.
+
+        Args:
+            is_visualised: True to draw monitored beams on the vehicle, False to hide them.
+        """
         self.send_ack_ge(
-            type="OpenMesh",
-            ack="OpenedMesh",
-            name=name,
-            vid=vehicle.vid,
-            GFXUpdateTime=gfx_update_time,
-            physicsUpdateTime=physics_update_time,
+            "SetMeshIsVisualised",
+            ack="CompletedSetMeshIsVisualised",
+            name=self.name,
+            vid=self.vid,
+            isVisualised=is_visualised,
         )
-        self.logger.info(f'Opened Mesh sensor: "{name}"')
 
-    def _close_mesh(self) -> None:
-        self.send_ack_ge(
-            type="CloseMesh", ack="ClosedMesh", name=self.name, vid=self.vehicle.vid
-        )
-        self.logger.info(f'Closed Mesh sensor: "{self.name}"')
+    def get_node_positions(self) -> dict[int, StrDict]:
+        """
+        Gets the most-recently polled node readings cached by this sensor.
 
-    def _poll_mesh_VE(self) -> StrDict:
-        return self.send_recv_veh("PollMeshVE", name=self.name, sensorId=self.sensorId)[
-            "data"
-        ]
-
-    def get_node_positions(self):
+        Returns:
+            A dictionary mapping node ``cid`` to ``{'pos', 'force', 'vel', 'mass'}``.
+        """
         return self.node_positions
 
-    def compute_beam_line_segments(self):
-        lines1 = []
-        lines2 = []
-        lines3 = []
-        c = []
-        for _, v in self.beams.items():
-            p1 = self.node_positions[v[0]][Mesh.DATA_KEYS["pos"]]
-            p2 = self.node_positions[v[1]][Mesh.DATA_KEYS["pos"]]
-            lines1.append([(p1["x"], p1["y"]), (p2["x"], p2["y"])])
-            lines2.append([(p1["x"], p1["z"]), (p2["x"], p2["z"])])
-            lines3.append([(p1["y"], p1["z"]), (p2["y"], p2["z"])])
-            c.append((0.3, 0.3, 0.3, 0.1))
-        lns1 = mc.LineCollection(lines1, colors=c, linewidths=0.5)
-        lns2 = mc.LineCollection(lines2, colors=c, linewidths=0.5)
-        lns3 = mc.LineCollection(lines3, colors=c, linewidths=0.5)
-        return lns1, lns2, lns3
+    def compute_beam_line_segments(
+        self,
+        nodes: dict[int, StrDict] | None = None,
+        broken: Iterable[int] | None = None,
+    ) -> tuple[mc.LineCollection, mc.LineCollection, mc.LineCollection]:
+        """
+        Builds matplotlib ``LineCollection`` objects for all intact monitored beams in the XY, XZ, and YZ planes.
 
-    def mesh_plot(self):
-        sns.set_theme()  # Let seaborn apply better styling to all matplotlib graphs
+        Args:
+            nodes: Optional node dictionary mapping ``cid`` to ``{'pos', ...}``. Defaults to the last polled nodes.
+            broken: Optional iterable of broken beam ``cid`` indices to exclude. Defaults to the last polled sample's broken beams.
+
+        Returns:
+            A 3-tuple of ``LineCollection`` instances for the plan (XY), front elevation (XZ), and end elevation (YZ) views.
+        """
+        pts = self.node_positions if nodes is None else nodes
+        broken_set = self._latest_broken if broken is None else set(broken)
+        cids = self._monitored_beam_cids if self._monitored_beam_cids is not None else self.beams
+        lines_xy, lines_xz, lines_yz = [], [], []
+        for cid in cids:
+            if cid in broken_set:
+                continue
+            meta = self.beams.get(cid)
+            if meta is None:
+                continue
+            n1, n2 = pts.get(meta["id1"]), pts.get(meta["id2"])
+            if n1 is None or n2 is None:
+                continue
+            p1, p2 = n1["pos"], n2["pos"]
+            lines_xy.append([(p1["x"], p1["y"]), (p2["x"], p2["y"])])
+            lines_xz.append([(p1["x"], p1["z"]), (p2["x"], p2["z"])])
+            lines_yz.append([(p1["y"], p1["z"]), (p2["y"], p2["z"])])
+        beam_color = (0.3, 0.3, 0.3, 0.1)
+        return (
+            mc.LineCollection(lines_xy, colors=beam_color, linewidths=0.5),
+            mc.LineCollection(lines_xz, colors=beam_color, linewidths=0.5),
+            mc.LineCollection(lines_yz, colors=beam_color, linewidths=0.5),
+        )
+
+    def _plot_projections(
+        self,
+        data: Any = None,
+        *,
+        scalar_key: str | None = None,
+        vector_key: str | None = None,
+        show_arrows: bool = False,
+    ) -> None:
+        is_sample = isinstance(data, dict) and "nodes" in data
+        nodes = self.node_positions if data is None else ((data["nodes"] if is_sample else data) or {})
+        broken = data.get("broken") if is_sample else None
+        sns.set_theme()
         fig, ax = plt.subplots(2, 2)
-        ax[0, 0].set_aspect("equal", adjustable="box")
-        ax[1, 0].set_aspect("equal", adjustable="box")
-        ax[1, 1].set_aspect("equal", adjustable="box")
-        ax[0, 0].set_xlim([-3, 3])
-        ax[1, 0].set_xlim([-3, 3])
-        ax[1, 1].set_xlim([-3, 3])
-        ax[0, 0].set_ylim([-3, 3])
-        ax[1, 0].set_ylim([-3, 3])
-        ax[1, 1].set_ylim([-3, 3])
-        ax[0, 0].set_title("Plan")
-        ax[0, 0].set_xlabel("x")
-        ax[0, 0].set_ylabel("y")
-        ax[1, 0].set_title("Front Elevation")
-        ax[1, 0].set_xlabel("x")
-        ax[1, 0].set_ylabel("z")
-        ax[1, 1].set_title("End Elevation")
-        ax[1, 1].set_xlabel("y")
-        ax[1, 1].set_ylabel("z")
         ax[0, 1].axis("off")
-        for i in range(len(self.node_positions)):
-            node = self.node_positions[i][Mesh.DATA_KEYS["pos"]]
-            ax[0, 0].plot(node["x"], node["y"], "ro")
-            ax[1, 0].plot(node["x"], node["z"], "ro")
-            ax[1, 1].plot(node["y"], node["z"], "ro")
+        proj_axes = (ax[0, 0], ax[1, 0], ax[1, 1])
 
-        lns1, lns2, lns3 = self.compute_beam_line_segments()
-        ax[0, 0].add_collection(lns1)
-        ax[1, 0].add_collection(lns2)
-        ax[1, 1].add_collection(lns3)
+        xs, ys, zs, colors = [], [], [], []
+
+        for entry in nodes.values():
+            p = entry["pos"]
+            px, py, pz = p["x"], p["y"], p["z"]
+            xs.append(px)
+            ys.append(py)
+            zs.append(pz)
+            if vector_key is not None:
+                vec = entry[vector_key]
+                vx, vy, vz = vec["x"], vec["y"], vec["z"]
+                mag = math.sqrt(vx * vx + vy * vy + vz * vz)
+                colors.append(mag)
+                if show_arrows:
+                    fac = 1.0 / max(1.0, mag)
+                    proj_axes[0].arrow(px, py, vx * fac, vy * fac, width=0.05, ec="red")
+                    proj_axes[1].arrow(px, pz, vx * fac, vz * fac, width=0.05, ec="red")
+                    proj_axes[2].arrow(py, pz, vy * fac, vz * fac, width=0.05, ec="red")
+            elif scalar_key is not None:
+                colors.append(entry[scalar_key])
+
+        max_coord = max((abs(v) for seq in (xs, ys, zs) for v in seq), default=0.0)
+        lim = max(3.0, max_coord * 1.1)
+        beam_collections = self.compute_beam_line_segments(nodes, broken)
+        views = (
+            (proj_axes[0], "Plan", "x", "y", xs, ys, beam_collections[0]),
+            (proj_axes[1], "Front Elevation", "x", "z", xs, zs, beam_collections[1]),
+            (proj_axes[2], "End Elevation", "y", "z", ys, zs, beam_collections[2]),
+        )
+        scatter_handle = None
+        for axis, title, xlabel, ylabel, u, v, collection in views:
+            axis.set_aspect("equal", adjustable="box")
+            axis.set_xlim([-lim, lim])
+            axis.set_ylim([-lim, lim])
+            axis.set_title(title)
+            axis.set_xlabel(xlabel)
+            axis.set_ylabel(ylabel)
+            if colors:
+                scatter_handle = axis.scatter(u, v, s=3.0, c=colors, cmap=matplotlib.cm.viridis)
+            elif u:
+                axis.plot(u, v, "ro")
+            axis.add_collection(collection)
+
+        if scatter_handle is not None:
+            fig.colorbar(scatter_handle)
 
         plt.show()
+        plt.close(fig)
 
-    def mass_distribution_plot(self, data):
-        sns.set_theme()  # Let seaborn apply better styling to all matplotlib graphs
-        fig, ax = plt.subplots(2, 2)
-        ax[0, 0].set_aspect("equal", adjustable="box")
-        ax[1, 0].set_aspect("equal", adjustable="box")
-        ax[1, 1].set_aspect("equal", adjustable="box")
-        ax[0, 0].set_xlim([-3, 3])
-        ax[1, 0].set_xlim([-3, 3])
-        ax[1, 1].set_xlim([-3, 3])
-        ax[0, 0].set_ylim([-3, 3])
-        ax[1, 0].set_ylim([-3, 3])
-        ax[1, 1].set_ylim([-3, 3])
-        ax[0, 0].set_title("Plan")
-        ax[0, 0].set_xlabel("x")
-        ax[0, 0].set_ylabel("y")
-        ax[1, 0].set_title("Front Elevation")
-        ax[1, 0].set_xlabel("x")
-        ax[1, 0].set_ylabel("z")
-        ax[1, 1].set_title("End Elevation")
-        ax[1, 1].set_xlabel("y")
-        ax[1, 1].set_ylabel("z")
-        ax[0, 1].axis("off")
+    def mesh_plot(self, data: Any = None) -> None:
+        """
+        Plots the monitored mesh nodes and intact beams in plan, front elevation, and end elevation views.
 
-        x = []
-        y = []
-        z = []
-        colors = []
-        circle_size = 3.0
-        for i in range(len(data)):
-            node = data[i][Mesh.DATA_KEYS["pos"]]
-            x.append(node["x"])
-            y.append(node["y"])
-            z.append(node["z"])
-            colors.append(data[i][Mesh.DATA_KEYS["mass"]])
+        Args:
+            data: Optional node dictionary or sample dict containing ``'nodes'``. Defaults to the last polled nodes.
+        """
+        self._plot_projections(data)
 
-        cmap = matplotlib.cm.viridis
-        s1 = ax[0, 0].scatter(x, y, s=circle_size, c=colors, cmap=cmap)
-        s2 = ax[1, 0].scatter(x, z, s=circle_size, c=colors, cmap=cmap)
-        s3 = ax[1, 1].scatter(y, z, s=circle_size, c=colors, cmap=cmap)
-        fig.colorbar(s1)
+    def mass_distribution_plot(self, data: Any = None) -> None:
+        """
+        Plots monitored mesh nodes colored by node mass across the three orthogonal projections.
 
-        lns1, lns2, lns3 = self.compute_beam_line_segments()
-        ax[0, 0].add_collection(lns1)
-        ax[1, 0].add_collection(lns2)
-        ax[1, 1].add_collection(lns3)
+        Args:
+            data: Optional node dictionary or sample dict containing ``'nodes'``. Defaults to the last polled nodes.
+        """
+        self._plot_projections(data, scalar_key="mass")
 
-        plt.show()
+    def force_distribution_plot(self, data: Any = None) -> None:
+        """
+        Plots monitored mesh nodes colored by node force magnitude across the three orthogonal projections.
 
-    def force_distribution_plot(self, data):
-        sns.set_theme()  # Let seaborn apply better styling to all matplotlib graphs
-        fig, ax = plt.subplots(2, 2)
-        ax[0, 0].set_aspect("equal", adjustable="box")
-        ax[1, 0].set_aspect("equal", adjustable="box")
-        ax[1, 1].set_aspect("equal", adjustable="box")
-        ax[0, 0].set_xlim([-3, 3])
-        ax[1, 0].set_xlim([-3, 3])
-        ax[1, 1].set_xlim([-3, 3])
-        ax[0, 0].set_ylim([-3, 3])
-        ax[1, 0].set_ylim([-3, 3])
-        ax[1, 1].set_ylim([-3, 3])
-        ax[0, 0].set_title("Plan")
-        ax[0, 0].set_xlabel("x")
-        ax[0, 0].set_ylabel("y")
-        ax[1, 0].set_title("Front Elevation")
-        ax[1, 0].set_xlabel("x")
-        ax[1, 0].set_ylabel("z")
-        ax[1, 1].set_title("End Elevation")
-        ax[1, 1].set_xlabel("y")
-        ax[1, 1].set_ylabel("z")
-        ax[0, 1].axis("off")
+        Args:
+            data: Optional node dictionary or sample dict containing ``'nodes'``. Defaults to the last polled nodes.
+        """
+        self._plot_projections(data, vector_key="force")
 
-        x = []
-        y = []
-        z = []
-        colors = []
-        circle_size = 3.0
-        for i in range(len(data)):
-            node = data[i][Mesh.DATA_KEYS["pos"]]
-            x.append(node["x"])
-            y.append(node["y"])
-            z.append(node["z"])
-            force = data[i][Mesh.DATA_KEYS["force"]]
-            fx = force["x"]
-            fy = force["y"]
-            fz = force["z"]
-            colors.append(math.sqrt(fx * fx + fy * fy + fz * fz))
+    def force_direction_plot(self, data: Any = None) -> None:
+        """
+        Plots monitored mesh nodes with force magnitude colors and unit-scaled force direction arrows.
 
-        cmap = matplotlib.cm.viridis
-        s1 = ax[0, 0].scatter(x, y, s=circle_size, c=colors, cmap=cmap)
-        s2 = ax[1, 0].scatter(x, z, s=circle_size, c=colors, cmap=cmap)
-        s3 = ax[1, 1].scatter(y, z, s=circle_size, c=colors, cmap=cmap)
-        fig.colorbar(s1)
+        Args:
+            data: Optional node dictionary or sample dict containing ``'nodes'``. Defaults to the last polled nodes.
+        """
+        self._plot_projections(data, vector_key="force", show_arrows=True)
 
-        lns1, lns2, lns3 = self.compute_beam_line_segments()
-        ax[0, 0].add_collection(lns1)
-        ax[1, 0].add_collection(lns2)
-        ax[1, 1].add_collection(lns3)
+    def velocity_distribution_plot(self, data: Any = None) -> None:
+        """
+        Plots monitored mesh nodes colored by node velocity magnitude across the three orthogonal projections.
 
-        plt.show()
+        Args:
+            data: Optional node dictionary or sample dict containing ``'nodes'``. Defaults to the last polled nodes.
+        """
+        self._plot_projections(data, vector_key="vel")
 
-    def force_direction_plot(self, data):
-        sns.set_theme()  # Let seaborn apply better styling to all matplotlib graphs
-        fig, ax = plt.subplots(2, 2)
-        ax[0, 0].set_aspect("equal", adjustable="box")
-        ax[1, 0].set_aspect("equal", adjustable="box")
-        ax[1, 1].set_aspect("equal", adjustable="box")
-        ax[0, 0].set_xlim([-3, 3])
-        ax[1, 0].set_xlim([-3, 3])
-        ax[1, 1].set_xlim([-3, 3])
-        ax[0, 0].set_ylim([-3, 3])
-        ax[1, 0].set_ylim([-3, 3])
-        ax[1, 1].set_ylim([-3, 3])
-        ax[0, 0].set_title("Plan")
-        ax[0, 0].set_xlabel("x")
-        ax[0, 0].set_ylabel("y")
-        ax[1, 0].set_title("Front Elevation")
-        ax[1, 0].set_xlabel("x")
-        ax[1, 0].set_ylabel("z")
-        ax[1, 1].set_title("End Elevation")
-        ax[1, 1].set_xlabel("y")
-        ax[1, 1].set_ylabel("z")
-        ax[0, 1].axis("off")
+    def velocity_direction_plot(self, data: Any = None) -> None:
+        """
+        Plots monitored mesh nodes with velocity magnitude colors and unit-scaled velocity direction arrows.
 
-        x = []
-        y = []
-        z = []
-        colors = []
-        circle_size = 3.0
-        for i in range(len(data)):
-            node = data[i][Mesh.DATA_KEYS["pos"]]
-            x.append(node["x"])
-            y.append(node["y"])
-            z.append(node["z"])
-            force = data[i][Mesh.DATA_KEYS["force"]]
-            fx = force["x"]
-            fy = force["y"]
-            fz = force["z"]
-            mag = math.sqrt(fx * fx + fy * fy + fz * fz)
-            colors.append(mag)
-            fac = 1 / max(1, mag)
-            ax[0, 0].arrow(x[-1], y[-1], fx * fac, fy * fac, width=0.05, ec="red")
-            ax[1, 0].arrow(x[-1], z[-1], fx * fac, fz * fac, width=0.05, ec="red")
-            ax[1, 1].arrow(y[-1], z[-1], fy * fac, fz * fac, width=0.05, ec="red")
-
-        cmap = matplotlib.cm.viridis
-        s1 = ax[0, 0].scatter(x, y, s=circle_size, c=colors, cmap=cmap)
-        s2 = ax[1, 0].scatter(x, z, s=circle_size, c=colors, cmap=cmap)
-        s3 = ax[1, 1].scatter(y, z, s=circle_size, c=colors, cmap=cmap)
-        fig.colorbar(s1)
-
-        lns1, lns2, lns3 = self.compute_beam_line_segments()
-        ax[0, 0].add_collection(lns1)
-        ax[1, 0].add_collection(lns2)
-        ax[1, 1].add_collection(lns3)
-
-        plt.show()
-
-    def velocity_distribution_plot(self, data):
-        sns.set_theme()  # Let seaborn apply better styling to all matplotlib graphs
-        fig, ax = plt.subplots(2, 2)
-        ax[0, 0].set_aspect("equal", adjustable="box")
-        ax[1, 0].set_aspect("equal", adjustable="box")
-        ax[1, 1].set_aspect("equal", adjustable="box")
-        ax[0, 0].set_xlim([-3, 3])
-        ax[1, 0].set_xlim([-3, 3])
-        ax[1, 1].set_xlim([-3, 3])
-        ax[0, 0].set_ylim([-3, 3])
-        ax[1, 0].set_ylim([-3, 3])
-        ax[1, 1].set_ylim([-3, 3])
-        ax[0, 0].set_title("Plan")
-        ax[0, 0].set_xlabel("x")
-        ax[0, 0].set_ylabel("y")
-        ax[1, 0].set_title("Front Elevation")
-        ax[1, 0].set_xlabel("x")
-        ax[1, 0].set_ylabel("z")
-        ax[1, 1].set_title("End Elevation")
-        ax[1, 1].set_xlabel("y")
-        ax[1, 1].set_ylabel("z")
-        ax[0, 1].axis("off")
-
-        x = []
-        y = []
-        z = []
-        colors = []
-        circle_size = 3.0
-        for i in range(len(data)):
-            node = data[i][Mesh.DATA_KEYS["pos"]]
-            x.append(node["x"])
-            y.append(node["y"])
-            z.append(node["z"])
-            vel = data[i][Mesh.DATA_KEYS["vel"]]
-            vx = vel["x"]
-            vy = vel["y"]
-            vz = vel["z"]
-            colors.append(math.sqrt(vx * vx + vy * vy + vz * vz))
-
-        cmap = matplotlib.cm.viridis
-        s1 = ax[0, 0].scatter(x, y, s=circle_size, c=colors, cmap=cmap)
-        s2 = ax[1, 0].scatter(x, z, s=circle_size, c=colors, cmap=cmap)
-        s3 = ax[1, 1].scatter(y, z, s=circle_size, c=colors, cmap=cmap)
-        fig.colorbar(s1)
-
-        lns1, lns2, lns3 = self.compute_beam_line_segments()
-        ax[0, 0].add_collection(lns1)
-        ax[1, 0].add_collection(lns2)
-        ax[1, 1].add_collection(lns3)
-
-        plt.show()
-
-    def velocity_direction_plot(self, data):
-        sns.set_theme()  # Let seaborn apply better styling to all matplotlib graphs
-        fig, ax = plt.subplots(2, 2)
-        ax[0, 0].set_aspect("equal", adjustable="box")
-        ax[1, 0].set_aspect("equal", adjustable="box")
-        ax[1, 1].set_aspect("equal", adjustable="box")
-        ax[0, 0].set_xlim([-3, 3])
-        ax[1, 0].set_xlim([-3, 3])
-        ax[1, 1].set_xlim([-3, 3])
-        ax[0, 0].set_ylim([-3, 3])
-        ax[1, 0].set_ylim([-3, 3])
-        ax[1, 1].set_ylim([-3, 3])
-        ax[0, 0].set_title("Plan")
-        ax[0, 0].set_xlabel("x")
-        ax[0, 0].set_ylabel("y")
-        ax[1, 0].set_title("Front Elevation")
-        ax[1, 0].set_xlabel("x")
-        ax[1, 0].set_ylabel("z")
-        ax[1, 1].set_title("End Elevation")
-        ax[1, 1].set_xlabel("y")
-        ax[1, 1].set_ylabel("z")
-        ax[0, 1].axis("off")
-
-        x = []
-        y = []
-        z = []
-        colors = []
-        circle_size = 3.0
-        for i in range(len(data)):
-            node = data[i][Mesh.DATA_KEYS["pos"]]
-            x.append(node["x"])
-            y.append(node["y"])
-            z.append(node["z"])
-            vel = data[i][Mesh.DATA_KEYS["vel"]]
-            vx = vel["x"]
-            vy = vel["y"]
-            vz = vel["z"]
-            mag = math.sqrt(vx * vx + vy * vy + vz * vz)
-            colors.append(mag)
-            fac = 1 / max(1, mag)
-            ax[0, 0].arrow(x[-1], y[-1], vx * fac, vy * fac, width=0.05, ec="red")
-            ax[1, 0].arrow(x[-1], z[-1], vx * fac, vz * fac, width=0.05, ec="red")
-            ax[1, 1].arrow(y[-1], z[-1], vy * fac, vz * fac, width=0.05, ec="red")
-
-        cmap = matplotlib.cm.viridis
-        s1 = ax[0, 0].scatter(x, y, s=circle_size, c=colors, cmap=cmap)
-        s2 = ax[1, 0].scatter(x, z, s=circle_size, c=colors, cmap=cmap)
-        s3 = ax[1, 1].scatter(y, z, s=circle_size, c=colors, cmap=cmap)
-        fig.colorbar(s1)
-
-        lns1, lns2, lns3 = self.compute_beam_line_segments()
-        ax[0, 0].add_collection(lns1)
-        ax[1, 0].add_collection(lns2)
-        ax[1, 1].add_collection(lns3)
-
-        plt.show()
+        Args:
+            data: Optional node dictionary or sample dict containing ``'nodes'``. Defaults to the last polled nodes.
+        """
+        self._plot_projections(data, vector_key="vel", show_arrows=True)

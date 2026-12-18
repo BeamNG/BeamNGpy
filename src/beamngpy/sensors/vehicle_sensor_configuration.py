@@ -263,6 +263,13 @@ class VehicleSensorConfig(CommBase):
                         self.vehicle,
                         gfx_update_time=v["GFXUpdateTime"],
                         physics_update_time=v["physicsUpdateTime"],
+                        is_send_immediately=v.get("isSendImmediately", False),
+                        groups_list=v.get("partOrigins"),
+                        beam_cids=v.get("beamCids"),
+                        beam_nodes=v.get("beamNodes"),
+                        beam_names=v.get("beamNames"),
+                        node_mode=v.get("nodeMode", "all"),
+                        is_visualised=v.get("isVisualised", False),
                     )
                 )
             else:

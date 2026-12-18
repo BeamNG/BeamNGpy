@@ -1,20 +1,20 @@
 """
-Minimal example: built-in AI follows a time-stamped path via ``Vehicle.ai.set_script``.
+Minimal example: built-in AI replays a time-stamped path via ``Vehicle.ai.drive(ScriptRecording(...))``.
 
 Each node is ``{"x": ..., "y": ..., "z": ..., "t": ...}``. Speed comes from the
-timestamps. By default the polyline clings to the ground (``z`` is filled in).
+timestamps, and ``cling=True`` projects node ``z`` onto the ground surface. To save
+or author a script JSON file manually, wrap the node list in a dict under ``"path"``
+(``{"path": [...]}``) and load it with ``AIPath.load("my_script.json")``.
 
 Compare:
 
-* ``ai_set_line.py`` — ``set_line`` with ``pos`` + ``speed`` (no timestamps).
-* ``ai_waypoints.py`` — named navgraph waypoints and ``drive_using_waypoints``.
+* ``ai_set_line.py`` — ``DrivePath`` with world-space positions and speeds (no timestamps).
+* ``ai_waypoints.py`` — named navgraph waypoints via ``WaypointRoute``.
 """
 
 import numpy as np
 
-from beamngpy import BeamNGpy, Scenario, Vehicle, set_up_simple_logging
-
-SIZE = 1024
+from beamngpy import BeamNGpy, Scenario, ScriptRecording, Vehicle, set_up_simple_logging
 
 
 def main():
@@ -23,61 +23,48 @@ def main():
     beamng = BeamNGpy("localhost", 25252)
     beamng.open(launch=True)
 
-    scenario = Scenario("west_coast_usa", "ai_sine")
-
-    vehicle = Vehicle("ego_vehicle", model="etk800", license="AI")
-
     orig = (-769.1, 400.8, 142.8)
-
-    scenario.add_vehicle(vehicle, pos=orig, rot_quat=(0, 0, 1, 0))
-    scenario.make(beamng)
-
-    beamng.control.pause()
-    beamng.settings.set_deterministic(60)
-
     script = []
-
     points = []
-    point_color = (0, 0, 0, 0.1)
     sphere_coordinates = []
     sphere_radii = []
     sphere_colors = []
 
     for i in range(2400):
         node = {
-            #  Calculate the position as a sine curve that makes the vehicle
-            #  drive from left to right. The z-coordinate is not calculated in
-            #  any way because `ai.set_script` by default makes the polyline to
-            #  follow cling to the ground, meaning the z-coordinate will be
-            #  filled in automatically.
-            "x": 4 * np.sin(np.radians(i)) + orig[0],
-            "y": i * 0.2 + orig[1],
+            # Calculate the position as a sine curve. The z-coordinate is not
+            # computed because ``cling=True`` projects the path onto the ground.
+            "x": float(4 * np.sin(np.radians(i)) + orig[0]),
+            "y": float(i * 0.2 + orig[1]),
             "z": orig[2],
-            #  Calculate timestamps for each node such that the speed between
-            #  points has a sinusoidal variance to it.
-            "t": (2 * i + (np.abs(np.sin(np.radians(i)))) * 64) / 64,
+            # Calculate timestamps so the speed between points varies sinusoidally.
+            "t": float((2 * i + (np.abs(np.sin(np.radians(i)))) * 64) / 64),
         }
         script.append(node)
         points.append((node["x"], node["y"], node["z"]))
-
         if i % 10 == 0:
             sphere_coordinates.append((node["x"], node["y"], node["z"]))
-            sphere_radii.append(np.abs(np.sin(np.radians(i))) * 0.25)
-            sphere_colors.append((np.sin(np.radians(i)), 0, 0, 0.8))
+            sphere_radii.append(float(np.abs(np.sin(np.radians(i))) * 0.25))
+            sphere_colors.append((float(np.sin(np.radians(i))), 0.0, 0.0, 0.8))
 
+    recording = ScriptRecording(nodes=script, cling=True, reset_mode="never")
+
+    scenario = Scenario("west_coast_usa", "ai_sine")
+    vehicle = Vehicle("ego_vehicle", model="etk800", license="AI")
+    scenario.add_vehicle(vehicle, *recording.spawn_pose)
+    scenario.make(beamng)
+
+    beamng.control.pause()
+    beamng.settings.set_deterministic(60)
     beamng.scenario.load(scenario)
-
     beamng.scenario.start()
-    sphere_ids = beamng.debug.add_spheres(
-        sphere_coordinates, sphere_radii, sphere_colors, cling=True, offset=0.1
-    )
-    poly_id = beamng.debug.add_polyline(points, point_color, cling=True, offset=0.1)
-    preview_script = script[:12]
-    spawn_info = vehicle.ai.get_initial_spawn_position_orientation(preview_script)
-    print("get_initial_spawn_position_orientation (first nodes):", spawn_info)
-    vehicle.ai.set_script(script)
 
-    for i in range(65):
+    sphere_ids = beamng.debug.add_spheres(sphere_coordinates, sphere_radii, sphere_colors, cling=True, offset=0.1)
+    poly_id = beamng.debug.add_polyline(points, (0, 0, 0, 0.1), cling=True, offset=0.1)
+    print("Initial spawn pose:", recording.spawn_pose)
+    vehicle.ai.drive(recording)
+
+    for _ in range(65):
         beamng.control.step(60)
 
     beamng.debug.remove_spheres(sphere_ids)

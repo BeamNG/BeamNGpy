@@ -126,3 +126,44 @@ def flip_y_axis(q: Quat) -> Quat:
         The flipped quaternion.
     """
     return quat_multiply((0, 0, 1, 0), q)
+
+
+def y_forward_to_spawn_quat(q: Quat) -> Quat:
+    """
+    Converts a ``+Y``-forward quaternion (e.g. from Traffic Manager or Race start
+    positions) into BeamNG's ``-Y``-forward vehicle spawn convention by rotating
+    180 degrees around the local ``+Z`` axis.
+
+    Args:
+        q: Quaternion with the order ``(x, y, z, w)`` with ``w`` representing the real component.
+
+    Returns:
+        Normalized spawn quaternion in BeamNG's ``-Y``-forward vehicle convention.
+    """
+    return normalize(quat_multiply((float(q[0]), float(q[1]), float(q[2]), float(q[3])), (0.0, 0.0, 1.0, 0.0)))
+
+
+def dir_up_to_quat(dir_vec: Float3, up_vec: Float3 = (0.0, 0.0, 1.0)) -> Quat:
+    """
+    Converts world forward and up direction vectors into BeamNG's ``-Y``-forward
+    vehicle spawn quaternion.
+
+    Args:
+        dir_vec: World-space forward direction vector ``(x, y, z)``.
+        up_vec: World-space up direction vector ``(x, y, z)``. Defaults to ``(0.0, 0.0, 1.0)``.
+
+    Returns:
+        Vehicle spawn quaternion with the order ``(x, y, z, w)`` with ``w`` representing the real component.
+    """
+    from scipy.spatial.transform import Rotation
+
+    u = np.asarray(up_vec, dtype=float)
+    u /= np.linalg.norm(u) or 1.0
+    f = np.asarray(dir_vec, dtype=float)
+    f = f - np.dot(f, u) * u
+    f_len = float(np.linalg.norm(f))
+    if f_len < 1e-6:
+        return (0.0, 0.0, 0.0, 1.0)
+    f /= f_len
+    q = Rotation.from_matrix(np.column_stack((np.cross(u, f), -f, u))).as_quat()
+    return (float(q[0]), float(q[1]), float(q[2]), float(q[3]))

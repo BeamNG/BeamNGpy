@@ -2,6 +2,63 @@
 Changelog
 =========
 
+Version 1.38
+============
+- Reworked the :pydocs:`Mesh sensor <mesh-sensor>` to match the reworked in-simulation sensor of
+  BeamNG.tech 0.41. It samples JBeam beam stress and node kinematics at physics rate for a
+  selectable beam and node set, instead of scanning the whole vehicle mesh on the graphics step.
+
+  - The ``examples/vehicle_mesh_data.py`` example demonstrates part-group monitoring with beam
+    endpoint nodes, batched polling and in-simulation visualization.
+  - ``groups_list``, ``beam_cids``, ``beam_nodes`` and ``beam_names`` select the monitored beams,
+    and ``node_mode`` switches node sampling between ``all``, ``endpoints`` and ``none``.
+    ``is_visualised`` highlights the monitored beams in the simulation.
+  - Samples are taken at a configurable physics period (``physics_update_time``).
+    :pydocs:`Mesh.poll() <beamngpy.sensors.Mesh.poll>` returns indexed batches of samples, or the
+    latest single sample when ``is_send_immediately`` is set. A static JBeam catalog of nodes,
+    beams and parts is fetched once on creation.
+
+- Reworked :pydocs:`Vehicle.ai <beamngpy.api.vehicle.AIApi>` into the feature-based methods
+  ``configure``, ``roam``, ``chase``, ``flee``, ``follow``, ``drive``, ``stop``, ``get_state``,
+  ``start_recording`` and ``stop_recording``. The previous methods and
+  :pydocs:`TrafficConfig <beamngpy.tools.TrafficConfig>` keep working as deprecated.
+
+  - The new ``beamngpy.ai`` module adds :pydocs:`WaypointRoute <beamngpy.ai.WaypointRoute>` for
+    navgraph routes, :pydocs:`DrivePath <beamngpy.ai.DrivePath>` with
+    :pydocs:`DrivePathNode <beamngpy.ai.DrivePathNode>` for world-space splines, and
+    :pydocs:`ScriptRecording <beamngpy.ai.ScriptRecording>` for timestamped recordings.
+    :pydocs:`AIPath.load() <beamngpy.ai.AIPath.load>` and
+    :pydocs:`AIPath.load_all() <beamngpy.ai.AIPath.load_all>` read Drive Path Editor, ScriptAI
+    Editor, Script AI Manager, Traffic Manager and Race Editor files. Every path exposes a
+    ``spawn_pose`` for spawning a vehicle at its start.
+  - :pydocs:`drive() <beamngpy.api.vehicle.AIApi.drive>` executes any of the new path types, or
+    loads and drives a World Editor file directly. It validates the path's home map and applies
+    per-call overrides such as ``laps``, ``delay``, ``speed`` and ``aggression``, or replay
+    options such as ``runs`` and ``reset_mode``.
+  - :pydocs:`get_state() <beamngpy.api.vehicle.AIApi.get_state>` returns a live
+    :pydocs:`AIState <beamngpy.ai.AIState>` snapshot with the active mode, driving status,
+    planner parameters, target vehicle and ScriptAI playback state.
+  - :pydocs:`AISetup.load() <beamngpy.ai.AISetup.load>` builds a multi-vehicle AI scene from a
+    World Editor file, executed and stopped through
+    :pydocs:`AISetup.drive() <beamngpy.ai.AISetup.drive>` and
+    :pydocs:`AISetup.stop() <beamngpy.ai.AISetup.stop>`.
+    :pydocs:`Scenario.add_ai_setup() <beamngpy.Scenario.add_ai_setup>` adds its vehicles to a
+    scenario, reusing vehicles already in the scene by ID, both before scenario creation and on a
+    loaded scenario.
+
+- Added a procedural road-network toolkit for building roads, markings and traffic lights programmatically:
+
+  - :pydocs:`BeamNGpy.traffic_signals.create <beamngpy.api.beamng.TrafficSignalsApi.create>` merges
+    custom signal instances, controllers (any of the stock definitions or a fully custom state
+    cycle) and junction sequences into the running level, mirroring what a level signals.json holds.
+  - ``beamngpy.tools.procedural_roads`` writes road networks (straight/circle node helpers,
+    lane markings) and signal lamp meshes into the level overlay as level files, so they load
+    with the level and receive navgraph nodes; ``clear_level_content`` removes them again.
+  - Geometry helpers ``yaw_quat`` (mesh facing) and ``vehicle_yaw_quat`` (vehicle spawn facing)
+    encode the engine's quaternion conventions.
+
+
+
 Version 1.37
 ============
 - Added :pydocs:`BeamNGpy.settings.get_physics_frequency <beamngpy.api.beamng.SettingsApi.get_physics_frequency>`,

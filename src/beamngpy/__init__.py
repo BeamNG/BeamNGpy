@@ -1,5 +1,6 @@
 import os
 
+from beamngpy.ai import AIPath, AISetup, DrivePath, DrivePathNode, ScriptRecording, WaypointRoute
 from beamngpy.beamng import BeamNGpy
 from beamngpy.logging import config_logging, set_up_simple_logging
 from beamngpy.misc import vec3
