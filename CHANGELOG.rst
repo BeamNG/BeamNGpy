@@ -3,7 +3,7 @@ Changelog
 =========
 
 Version 1.38
-==============
+============
 - Reworked the :pydocs:`Mesh sensor <mesh-sensor>` to match the reworked in-simulation sensor of
   BeamNG.tech 0.41. It samples JBeam beam stress and node kinematics at physics rate for a
   selectable beam and node set, instead of scanning the whole vehicle mesh on the graphics step.
